@@ -17,7 +17,7 @@
 //
 // Author: Marco Mastroddi <marco.mastroddi(AT)gmail.com>
 //
-// $Id: Version.h 1583 2026-06-14 08:47:46Z mastroddi $
+// $Id: Version.h 1584 2026-06-25 12:47:30Z hellitonsm $
 //
 //////////////////////////////////////////////////////////////////////
 
@@ -46,7 +46,7 @@ const char HUNSPELL_VERSION[] = "1.7.0";
 const char BEEBEEP_VERSION[] = "5.9.1";
 const int BEEBEEP_PROTO_VERSION = 95;
 const int BEEBEEP_SETTINGS_VERSION = 18;
-const int BEEBEEP_BUILD = 1583;
+const int BEEBEEP_BUILD = 1584;
 
 #endif // BEEBEEP_VERSION_H
 
