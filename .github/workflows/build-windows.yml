@@ -48,15 +48,21 @@ jobs:
       - name: Deploy Qt DLLs with windeployqt
         shell: powershell
         run: |
-          & "C:\Qt\5.15.2\msvc2019_64\bin\windeployqt.exe" --release test\beebeep.exe
+          & "C:\Qt\5.15.2\msvc2019_64\bin\windeployqt.exe" --release --printsupport --multimedia test\beebeep.exe
 
       - name: Prepare installer staging
         shell: powershell
         run: |
           $releaseDir = "beebeep-$env:BEEBEEP_VERSION"
           New-Item -ItemType Directory -Path $releaseDir -Force
-          Copy-Item "test\beebeep.exe" "$releaseDir\"
-          if (Test-Path "test\*.dll") { Copy-Item "test\*.dll" "$releaseDir\" }
+          # Copy exe, Qt DLLs, and plugin subdirectories (platforms, printsupport, imageformats, etc.) from windeployqt output
+          Get-ChildItem -Path "test" -Exclude "*.obj", "*.exp", "*.lib", "*.pdb", "*.ilk", "*.rsp", "*.o" | ForEach-Object {
+              if ($_.PSIsContainer) {
+                  Copy-Item $_.FullName "$releaseDir\$($_.Name)" -Recurse -Force
+              } else {
+                  Copy-Item $_.FullName "$releaseDir\" -Force
+              }
+          }
           Copy-Item "locale\*.qm" "$releaseDir\"
           Copy-Item "src\images\beebeep.png" "$releaseDir\"
           Copy-Item "misc\beep.wav" "$releaseDir\"
