@@ -39,11 +39,11 @@ jobs:
         with:
           arch: x64
 
-      - name: Build BeeBEEP
+      - name: Build BeeBEEP (release only)
         shell: cmd
         run: |
           call qmake -o Makefile beebeep-desktop.pro CONFIG+=release
-          nmake /f Makefile all
+          nmake /f Makefile release
 
       - name: Deploy Qt DLLs with windeployqt
         shell: powershell
