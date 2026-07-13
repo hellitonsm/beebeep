@@ -2396,6 +2396,10 @@ Vui lòng chọn một tên khác nhau.</translation>
         <translation>Hiện giờ</translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
+    </message>
+    <message>
         <location filename="../src/desktop/GuiHome.cpp" line="106"/>
         <source>Clear system messages</source>
         <translation type="unfinished"></translation>
@@ -2887,6 +2891,10 @@ Vui lòng chọn một tên khác nhau.</translation>
         <location filename="../src/desktop/GuiMain.cpp" line="3880"/>
         <source>Show the timestamp</source>
         <translation>Hiện giờ</translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
     </message>
     <message>
         <location filename="../src/desktop/GuiMain.cpp" line="2310"/>

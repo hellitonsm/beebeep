@@ -1648,6 +1648,10 @@ void GuiMain::settingsChanged( QAction* act )
     Settings::instance().setChatShowMessageTimestamp( act->isChecked() );
     refresh_chat = true;
     break;
+  case 106:
+    Settings::instance().setChatShowMessageDatestamp( act->isChecked() );
+    refresh_chat = true;
+    break;
   case 4:
     Settings::instance().setUseNativeDialogs( act->isChecked() );
     break;
@@ -3881,6 +3885,10 @@ void GuiMain::showChatSettingsMenu()
   act->setCheckable( true );
   act->setChecked( Settings::instance().chatShowMessageTimestamp() );
   act->setData( 3 );
+  act = mp_menuChat->addAction( tr( "Show the datestamp" ), this, SLOT( settingsChanged() ) );
+  act->setCheckable( true );
+  act->setChecked( Settings::instance().chatShowMessageDatestamp() );
+  act->setData( 106 );
   act = mp_menuChat->addAction( tr( "Show the time with the AM/PM notation" ), this, SLOT( settingsChanged() ) );
   act->setCheckable( true );
   act->setChecked( Settings::instance().useMessageTimestampWithAP() );

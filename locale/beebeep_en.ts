@@ -2326,6 +2326,10 @@ Please select a different name.</source>
         <translation></translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation>Show the datestamp</translation>
+    </message>
+    <message>
         <location filename="../src/desktop/GuiHome.cpp" line="106"/>
         <source>Clear system messages</source>
         <translation></translation>
@@ -2786,6 +2790,10 @@ Please select a different name.</source>
         <location filename="../src/desktop/GuiMain.cpp" line="3880"/>
         <source>Show the timestamp</source>
         <translation></translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation>Show the datestamp</translation>
     </message>
     <message>
         <location filename="../src/desktop/GuiMain.cpp" line="2310"/>

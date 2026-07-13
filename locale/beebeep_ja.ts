@@ -2366,6 +2366,10 @@ Please select a different name.</source>
         <translation>日時を表示</translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
+    </message>
+    <message>
         <location filename="../src/desktop/GuiHome.cpp" line="106"/>
         <source>Clear system messages</source>
         <translation>システムのメッセージを消去</translation>
@@ -2825,6 +2829,10 @@ Please select a different name.</source>
         <location filename="../src/desktop/GuiMain.cpp" line="3880"/>
         <source>Show the timestamp</source>
         <translation>日時を表示</translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
     </message>
     <message>
         <location filename="../src/desktop/GuiMain.cpp" line="2310"/>

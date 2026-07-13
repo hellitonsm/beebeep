@@ -2435,6 +2435,10 @@ Proszę wybrać inną nazwę.</translation>
         <translation>Pokazuj czas</translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
+    </message>
+    <message>
         <location filename="../src/desktop/GuiHome.cpp" line="106"/>
         <source>Clear system messages</source>
         <translation>Wyczyść wiadomości systemowe</translation>
@@ -2926,6 +2930,10 @@ Proszę wybrać inną nazwę.</translation>
         <location filename="../src/desktop/GuiMain.cpp" line="3880"/>
         <source>Show the timestamp</source>
         <translation>Pokaż czas</translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
     </message>
     <message>
         <location filename="../src/desktop/GuiMain.cpp" line="2310"/>

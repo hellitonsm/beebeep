@@ -1980,6 +1980,10 @@ Bitte wähle einen anderen Namen aus.</translation>
         <translation>Zeitstempel anzeigen</translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
+    </message>
+    <message>
         <source>Select all</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2945,6 +2949,10 @@ Bitte wähle einen anderen Namen aus.</translation>
     <message>
         <source>Show the timestamp</source>
         <translation>Zeitstempel anzeigen</translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
     </message>
     <message>
         <source>Settings</source>

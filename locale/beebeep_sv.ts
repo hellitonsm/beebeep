@@ -2401,6 +2401,10 @@ Välj ett annat namn.</translation>
         <translation>Visa tidsstämpel</translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
+    </message>
+    <message>
         <location filename="../src/desktop/GuiHome.cpp" line="106"/>
         <source>Clear system messages</source>
         <translation type="unfinished"></translation>
@@ -2906,6 +2910,10 @@ Välj ett annat namn.</translation>
         <location filename="../src/desktop/GuiMain.cpp" line="3880"/>
         <source>Show the timestamp</source>
         <translation>Visa tidsstämplar</translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
     </message>
     <message>
         <location filename="../src/desktop/GuiMain.cpp" line="2310"/>

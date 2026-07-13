@@ -1966,6 +1966,10 @@ Please select a different name.</source>
         <translation>Показати мітку часу</translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
+    </message>
+    <message>
         <source>Select all</source>
         <translation>Вибрати усе</translation>
     </message>
@@ -3015,6 +3019,10 @@ Please select a different name.</source>
     <message>
         <source>Show the timestamp</source>
         <translation>Показати мітку часу</translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
     </message>
     <message>
         <source>Settings</source>

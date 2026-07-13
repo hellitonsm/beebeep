@@ -9,7 +9,7 @@ on:
   workflow_call:
 
 env:
-  BEEBEEP_VERSION: "5.9.1"
+  BEEBEEP_VERSION: "5.9.1-1586-dev"
 
 jobs:
   build-windows:

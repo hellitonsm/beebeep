@@ -2463,6 +2463,10 @@ Vyberte prosím iné meno.</translation>
         <translation>Zobraziť čas správy</translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
+    </message>
+    <message>
         <location filename="../src/desktop/GuiHome.cpp" line="106"/>
         <source>Clear system messages</source>
         <translation>Vyčistiť systémové správy</translation>
@@ -2967,6 +2971,10 @@ Vyberte prosím iné meno.</translation>
         <location filename="../src/desktop/GuiMain.cpp" line="3880"/>
         <source>Show the timestamp</source>
         <translation>Zobraziť čas správy</translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
     </message>
     <message>
         <location filename="../src/desktop/GuiMain.cpp" line="2310"/>

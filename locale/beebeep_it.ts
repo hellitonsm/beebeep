@@ -2109,6 +2109,10 @@ Inserisci un nome differente.</translation>
         <translation>Mostra l&apos;orario</translation>
     </message>
     <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
+    </message>
+    <message>
         <source>Change background color</source>
         <translation>Cambia il colore di sfondo</translation>
     </message>
@@ -2702,6 +2706,10 @@ Inserisci un nome differente.</translation>
     <message>
         <source>Show the timestamp</source>
         <translation>Mostra l&apos;orario</translation>
+    </message>
+    <message>
+        <source>Show the datestamp</source>
+        <translation></translation>
     </message>
     <message>
         <source>Do you want to download folder %1 (%2 files) from %3?</source>

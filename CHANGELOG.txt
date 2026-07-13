@@ -1,13 +1,14 @@
 BEEBEEP (Free Office Messenger) - CHANGELOG - (c) 2010-2023 Marco Mastroddi
 For more informations please visit https://www.beebeep.net
 
-BeeBEEP 5.9.1-1584 (dev)
+BeeBEEP 5.9.1-1586 (dev)
 - Added IPv6 dual-stack support: automatic detection via socket test, dual-stack listener (QHostAddress::Any).
 - Localhost selection now respects IPv6 availability (LocalHostIPv6 vs LocalHost).
 - Broadcaster supports multiple multicast groups (IPv4 + IPv6) with join/leave/send iteration.
 - Added default IPv6 multicast group address (FF05::6475).
 - MDnsManager uses isIPv6Available() instead of Settings::useIPv6().
 - NetworkManager::isIPv6Available() with cached result, reset on searchLocalHostAddress().
+- Added ShowMessageDatestamp option: shows date on every chat message (default=false).
 
 BeeBEEP 5.9.1
 - Ported to Qt 5.15 (working for Qt 6).
