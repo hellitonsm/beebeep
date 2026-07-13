@@ -59,7 +59,8 @@ SOURCES += \
     $$PWD/test_networkaddress.cpp \
     $$PWD/test_message.cpp \
     $$PWD/test_user.cpp \
-    $$PWD/test_fileinfo.cpp
+    $$PWD/test_fileinfo.cpp \
+    $$PWD/test_datestamp.cpp
 
 DESTDIR = $$PWD/build
 OBJECTS_DIR = $$PWD/build/.obj

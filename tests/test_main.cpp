@@ -25,6 +25,7 @@ int test_networkaddress();
 int test_message();
 int test_user();
 int test_fileinfo();
+int test_datestamp();
 
 int main(int argc, char *argv[])
 {
@@ -37,6 +38,7 @@ int main(int argc, char *argv[])
     status |= test_message();
     status |= test_user();
     status |= test_fileinfo();
+    status |= test_datestamp();
 
     if (status == 0)
         qDebug() << "\n=== All tests passed! ===";

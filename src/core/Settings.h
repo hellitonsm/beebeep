@@ -221,6 +221,8 @@ public:
   inline void setChatCompact( bool );
   inline bool chatShowMessageTimestamp() const;
   inline void setChatShowMessageTimestamp( bool );
+  inline bool chatShowMessageDatestamp() const;
+  inline void setChatShowMessageDatestamp( bool );
   inline bool homeShowMessageTimestamp() const;
   inline void setHomeShowMessageTimestamp( bool );
   inline void setHomeBackgroundColor( const QString& );
@@ -1078,6 +1080,8 @@ inline bool Settings::chatCompact() const { return m_chatCompact; }
 inline void Settings::setChatCompact( bool new_value ) { m_chatCompact = new_value; }
 inline bool Settings::chatShowMessageTimestamp() const { return m_chatShowMessageTimestamp; }
 inline void Settings::setChatShowMessageTimestamp( bool new_value ) { m_chatShowMessageTimestamp = new_value; }
+inline bool Settings::chatShowMessageDatestamp() const { return m_chatShowMessageDatestamp; }
+inline void Settings::setChatShowMessageDatestamp( bool new_value ) { m_chatShowMessageDatestamp = new_value; }
 inline bool Settings::homeShowMessageTimestamp() const { return m_homeShowMessageTimestamp; }
 inline void Settings::setHomeShowMessageTimestamp( bool new_value ) { m_homeShowMessageTimestamp = new_value; }
 inline void Settings::setChatUseHtmlTags( bool new_value ) { m_chatUseHtmlTags = new_value; }

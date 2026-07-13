@@ -1380,6 +1380,7 @@ void Settings::loadCommonSettings( QSettings* user_ini )
   m_defaultChatBackgroundColor = commonValue( system_rc, user_ini, "DefaultChatBackgroundColor", m_defaultChatBackgroundColor ).toString();
   m_chatCompact = commonValue( system_rc, user_ini, "CompactMessage", true ).toBool();
   m_chatShowMessageTimestamp = commonValue( system_rc, user_ini, "ShowMessageTimestamp", true ).toBool();
+  m_chatShowMessageDatestamp = commonValue( system_rc, user_ini, "ShowMessageDatestamp", false ).toBool();
   m_beepOnNewMessageArrived = commonValue( system_rc, user_ini, "BeepOnNewMessageArrived", true ).toBool();
   m_disableBeepInUserStatusBusy = commonValue( system_rc, user_ini, "DisableBeepInUserStatusBusy", false ).toBool();
   m_beepInActiveWindowAlso = commonValue( system_rc, user_ini, "EnableBeepInActiveWindow", false ).toBool();
@@ -1764,6 +1765,7 @@ void Settings::save()
   sets->setValue( "DefaultChatBackgroundColor", m_defaultChatBackgroundColor );
   sets->setValue( "CompactMessage", m_chatCompact );
   sets->setValue( "ShowMessageTimestamp", m_chatShowMessageTimestamp );
+  sets->setValue( "ShowMessageDatestamp", m_chatShowMessageDatestamp );
   sets->setValue( "BeepOnNewMessageArrived", m_beepOnNewMessageArrived );
   sets->setValue( "DisableBeepInUserStatusBusy", m_disableBeepInUserStatusBusy );
   sets->setValue( "EnableBeepInActiveWindow", m_beepInActiveWindowAlso );

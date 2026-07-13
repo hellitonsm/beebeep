@@ -311,21 +311,19 @@ void TestUser::testVCardSetters()
 void TestUser::testUserRecordDefault()
 {
     UserRecord ur;
-    QVERIFY(!ur.isValid());
     QVERIFY(ur.name().isEmpty());
+    QVERIFY(!ur.networkAddress().isHostAddressValid());
 }
 
 void TestUser::testUserRecordSetters()
 {
     UserRecord ur;
     ur.setName("testuser");
-    ur.setHostAddress(QHostAddress("10.0.0.1"));
-    ur.setHostPort(6475);
+    ur.setNetworkAddress(NetworkAddress(QHostAddress("10.0.0.1"), 6475));
 
     QCOMPARE(ur.name(), QString("testuser"));
-    QCOMPARE(ur.hostAddress(), QHostAddress("10.0.0.1"));
-    QCOMPARE(ur.hostPort(), (quint16)6475);
-    QVERIFY(ur.isValid());
+    QCOMPARE(ur.networkAddress().hostAddress(), QHostAddress("10.0.0.1"));
+    QCOMPARE(ur.networkAddress().hostPort(), (quint16)6475);
 }
 
 // Standalone test function
