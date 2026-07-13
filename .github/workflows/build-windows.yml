@@ -49,6 +49,10 @@ jobs:
         shell: powershell
         run: |
           & "C:\Qt\5.15.2\msvc2019_64\bin\windeployqt.exe" --release --printsupport --multimedia test\beebeep.exe
+          Write-Host "=== Qt DLLs deployed ==="
+          Get-ChildItem -Path test -Filter "Qt5*.dll" | ForEach-Object { Write-Host $_.Name }
+          Write-Host "=== Plugin directories ==="
+          Get-ChildItem -Path test -Directory | ForEach-Object { Write-Host $_.Name }
 
       - name: Prepare installer staging
         shell: powershell
@@ -66,6 +70,7 @@ jobs:
           Copy-Item "locale\*.qm" "$releaseDir\"
           Copy-Item "src\images\beebeep.png" "$releaseDir\"
           Copy-Item "misc\beep.wav" "$releaseDir\"
+          Copy-Item "misc\qt.conf" "$releaseDir\"
           Copy-Item "LICENSE.txt" "$releaseDir\"
           Copy-Item "CHANGELOG.txt" "$releaseDir\"
           Copy-Item "BEEBEEP-HELP.txt" "$releaseDir\"
