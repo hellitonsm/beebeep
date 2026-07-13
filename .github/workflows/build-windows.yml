@@ -82,10 +82,16 @@ jobs:
         shell: powershell
         run: |
           $ProgressPreference = 'SilentlyContinue'
+          # Use curl (invoke-webrequest) to download Inno Setup with redirect follow
           $url = "https://jrsoftware.org/download.php/is.exe"
           $out = "$env:TEMP\innosetup.exe"
-          Invoke-WebRequest -Uri $url -OutFile $out
-          Start-Process $out -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=C:\InnoSetup" -Wait
+          Write-Host "Downloading Inno Setup from $url ..."
+          Invoke-WebRequest -Uri $url -OutFile $out -UseBasicParsing -MaximumRedirection 10
+          if ((Get-Item $out).Length -lt 1MB) { throw "Downloaded file is too small ($((Get-Item $out).Length) bytes)" }
+          Write-Host "Installing Inno Setup ..."
+          $proc = Start-Process -FilePath $out -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=C:\InnoSetup" -Wait -PassThru -NoNewWindow
+          if ($proc.ExitCode -ne 0) { throw "Inno Setup installer exited with code $($proc.ExitCode)" }
+          Write-Host "Inno Setup installed successfully"
           Add-Content $env:GITHUB_PATH "C:\InnoSetup"
 
       - name: Build Inno Setup installer
