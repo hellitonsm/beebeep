@@ -47,4 +47,9 @@ jobs:
             **/*.tar.gz
             **/*.deb
             scripts/beebeep-setup-*.exe
+            README*.txt
+            BEEBEEP-HELP.txt
+            BEEBEEP-FAQ.txt
+            CHANGELOG.txt
+            LICENSE.txt
           fail_on_unmatched_files: false
