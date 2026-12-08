@@ -2516,6 +2516,9 @@ QString Settings::downloadDirectoryForUser( const User& u ) const
   if( Settings::instance().downloadInUserFolder() )
   {
     QString user_name = Bee::removeInvalidCharactersForFilePath( u.name() );
+    // nickname is chosen by the remote peer: "." or ".." must not select the parent folder
+    if( QString( user_name ).remove( QLatin1Char( '.' ) ).trimmed().isEmpty() )
+      return downloadDirectory();
     return Bee::convertToNativeFolderSeparator( QString( "%1/%2" ).arg( downloadDirectory(), user_name ) );
   }
   else

@@ -97,10 +97,9 @@ void UserList::set( const User& u )
   }
 
   if( !user_found )
-  {
     m_users.append( u );
-    sort();
-  }
+
+  sort();
 }
 
 UserList UserList::fromUsersId( const QList<VNumber>& users_id ) const

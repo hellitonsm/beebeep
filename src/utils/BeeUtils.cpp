@@ -170,6 +170,79 @@ QString Bee::uniqueFilePath( const QString& file_path, bool add_date_time )
   return QDir::toNativeSeparators( fi.absoluteFilePath() );
 }
 
+static QString sanitizeRemotePathComponent( const QString& raw_component )
+{
+  if( raw_component == QLatin1String( "." ) || raw_component == QLatin1String( ".." ) )
+    return QString();
+
+  QString component;
+  component.reserve( raw_component.size() );
+  for( int i = 0; i < raw_component.size(); i++ )
+  {
+    QChar c = raw_component.at( i );
+    if( c.unicode() < 0x20 || c == QLatin1Char( '/' ) )
+      component += QLatin1Char( '_' );
+#if defined( Q_OS_WIN ) || defined( Q_OS_OS2 )
+    // folder separator, drive letters ("C:"), alternate data streams ("a.txt:x") and wildcards
+    else if( c == QLatin1Char( '\\' ) || c == QLatin1Char( ':' ) || c == QLatin1Char( '*' ) || c == QLatin1Char( '?' ) || c == QLatin1Char( '"' )
+             || c == QLatin1Char( '<' ) || c == QLatin1Char( '>' ) || c == QLatin1Char( '|' ) )
+      component += QLatin1Char( '_' );
+#endif
+    else
+      component += c;
+  }
+
+#if defined( Q_OS_WIN ) || defined( Q_OS_OS2 )
+  // Windows drops trailing dots and spaces, so "..." or ".. " would become ".."
+  while( component.endsWith( QLatin1Char( '.' ) ) || component.endsWith( QLatin1Char( ' ' ) ) )
+    component.chop( 1 );
+
+  static const QStringList reserved_names = QStringList()
+    << "CON" << "PRN" << "AUX" << "NUL"
+    << "COM1" << "COM2" << "COM3" << "COM4" << "COM5" << "COM6" << "COM7" << "COM8" << "COM9"
+    << "LPT1" << "LPT2" << "LPT3" << "LPT4" << "LPT5" << "LPT6" << "LPT7" << "LPT8" << "LPT9";
+  if( reserved_names.contains( component.section( QLatin1Char( '.' ), 0, 0 ).trimmed().toUpper() ) )
+    component.prepend( QLatin1Char( '_' ) );
+#endif
+
+  return component;
+}
+
+QString Bee::sanitizeRemoteFileName( const QString& remote_file_name )
+{
+  // A file name received from a peer must never select a folder: keep only its last component
+  QString file_name = remote_file_name;
+#if defined( Q_OS_WIN ) || defined( Q_OS_OS2 )
+  file_name.replace( QLatin1Char( '\\' ), QLatin1Char( '/' ) );
+#endif
+  file_name = sanitizeRemotePathComponent( file_name.section( QLatin1Char( '/' ), -1 ) );
+  if( file_name.isEmpty() )
+    file_name = QLatin1String( "file" );
+  if( file_name != remote_file_name )
+    qWarning() << "Remote file name" << remote_file_name << "sanitized to" << file_name;
+  return file_name;
+}
+
+QString Bee::sanitizeRemoteRelativePath( const QString& remote_path )
+{
+  // A folder path received from a peer is always relative to a local base folder:
+  // no root, no drive, no UNC host, no ".." and no "." components
+  // Peers send folder paths with their native separator (as convertToNativeFolderSeparator did)
+  QString path = remote_path;
+  path.replace( QLatin1Char( '\\' ), QLatin1Char( '/' ) );
+  QStringList sanitized_components;
+  foreach( QString component, path.split( QLatin1Char( '/' ), Qt::SkipEmptyParts ) )
+  {
+    component = sanitizeRemotePathComponent( component );
+    if( !component.isEmpty() )
+      sanitized_components << component;
+  }
+  QString sanitized_path = sanitized_components.join( QLatin1Char( '/' ) );
+  if( sanitized_path != path )
+    qWarning() << "Remote folder path" << remote_path << "sanitized to" << sanitized_path;
+  return Bee::convertToNativeFolderSeparator( sanitized_path );
+}
+
 bool Bee::isLocalFile( const QUrl& file_url )
 {
   if( file_url.scheme().toLower() == QLatin1String( "file" ) )
@@ -236,6 +309,18 @@ bool Bee::isFileTypeExe( const QString& file_suffix )
 {
   QString sx = file_suffix.toLower();
   return sx == "exe" || sx == "bat" || sx == "inf" || sx == "com" || sx == "sh" || sx == "cab" || sx == "cmd" || sx == "bin";
+}
+
+bool Bee::isFileTypeUnsafeToOpen( const QString& file_suffix )
+{
+  // File types the system shell runs or installs instead of just showing (QFileInfo::isExecutable()
+  // on Windows only knows exe, com, bat, cmd and pif)
+  static const QStringList unsafe_suffixes = QStringList()
+    << "exe" << "com" << "bat" << "cmd" << "pif" << "scr" << "cpl" << "msi" << "msp" << "msc"
+    << "lnk" << "url" << "scf" << "inf" << "reg" << "hta" << "chm" << "jar" << "appref-ms" << "application"
+    << "vbs" << "vbe" << "js" << "jse" << "wsf" << "wsh" << "ps1" << "psm1" << "iso" << "img" << "vhd" << "vhdx"
+    << "sh" << "command" << "terminal" << "tool" << "app" << "pkg" << "dmg" << "desktop" << "run" << "bin";
+  return unsafe_suffixes.contains( file_suffix.toLower() );
 }
 
 bool Bee::isFileTypeBundle( const QString& file_suffix )
@@ -761,7 +846,10 @@ QString Bee::stringListToTextString( const QStringList& sl, bool strip_html_tags
     if( !s.isEmpty() )
     {
       if( strip_html_tags )
-        sl_parsed.append( Bee::removeHtmlTags( s ) );
+      {
+        // removeHtmlTags() also decodes entities: escape again, the result is shown as HTML
+        sl_parsed.append( Bee::removeHtmlTags( s ).toHtmlEscaped() );
+      }
       else
         sl_parsed.append( s );
     }
@@ -784,10 +872,7 @@ QString Bee::stringListToTextString( const QStringList& sl, bool strip_html_tags
     if( num_items >= max_items )
       break;
     num_items++;
-    if( strip_html_tags )
-      sl_to_join.append( Bee::removeHtmlTags( s ) );
-    else
-      sl_to_join.append( s );
+    sl_to_join.append( s ); // already stripped and escaped above
   }
 
   QString s_joined = sl_to_join.join( ", " );

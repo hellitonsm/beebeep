@@ -21,6 +21,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#include "BeeUtils.h"
 #include "FileTransferPeer.h"
 #include "Protocol.h"
 #include "Settings.h"
@@ -216,7 +217,8 @@ void FileTransferPeer::checkDownloadData( const QByteArray& byte_array )
 
 QString FileTransferPeer::temporaryFilePath() const
 {
-  return QString( "%1/%2.%3" ).arg( Settings::instance().cacheFolder(), m_fileInfo.fileHash(), Settings::instance().partiallyDownloadedFileExtension() );
+  // file hash is chosen by the remote peer
+  return QString( "%1/%2.%3" ).arg( Settings::instance().cacheFolder(), Bee::sanitizeRemoteFileName( m_fileInfo.fileHash() ), Settings::instance().partiallyDownloadedFileExtension() );
 }
 
 bool FileTransferPeer::removePartiallyDownloadedFile()

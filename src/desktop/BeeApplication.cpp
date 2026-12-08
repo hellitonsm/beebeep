@@ -22,6 +22,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "BeeApplication.h"
+#include "NetworkMonitor.h"
 #include "TickManager.h"
 #ifdef BEEBEEP_USE_VOICE_CHAT
 #include "VoicePlayer.h"
@@ -93,15 +94,10 @@ BeeApplication::BeeApplication( int& argc, char** argv  )
   m_settingsFilePath = "";
   m_checkSettingsFilePath = false;
   connect( mp_fsWatcher, SIGNAL( fileChanged( const QString& ) ), this, SLOT( onFileChanged( const QString& ) ) );
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-  mp_networkConfigurationManager = new QNetworkConfigurationManager;
-  connect( mp_networkConfigurationManager, SIGNAL( configurationAdded( const QNetworkConfiguration& ) ), this, SLOT( onNetworkConfigurationAdded( const QNetworkConfiguration& ) ) );
-  connect( mp_networkConfigurationManager, SIGNAL( configurationChanged( const QNetworkConfiguration& ) ), this, SLOT( onNetworkConfigurationChanged( const QNetworkConfiguration& ) ) );
-  connect( mp_networkConfigurationManager, SIGNAL( configurationRemoved( const QNetworkConfiguration& ) ), this, SLOT( onNetworkConfigurationRemoved( const QNetworkConfiguration& ) ) );
-  connect( mp_networkConfigurationManager, SIGNAL( onlineStateChanged( bool ) ), this, SLOT( onNetworkManagerOnlineStateChanged( bool ) ) );
-#else
-  QNetworkInformation::load( QNetworkInformation::Feature::Reachability );
-#endif
+
+  mp_networkMonitor = new NetworkMonitor( this );
+  connect( mp_networkMonitor, SIGNAL( networkConfigurationChanged() ), this, SIGNAL( networkConfigurationChanged() ) );
+  connect( mp_networkMonitor, SIGNAL( onlineStateChanged( bool ) ), this, SLOT( onNetworkManagerOnlineStateChanged( bool ) ) );
 
   connect( this, SIGNAL( applicationStateChanged( Qt::ApplicationState ) ), this, SLOT( onApplicationStateChanged( Qt::ApplicationState ) ) );
 
@@ -132,9 +128,7 @@ BeeApplication::~BeeApplication()
 
   clearPathsInFsWatcher();
   delete mp_fsWatcher;
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-  delete mp_networkConfigurationManager;
-#endif
+  delete mp_networkMonitor;
   if( mp_instance )
     mp_instance = Q_NULLPTR;
 }
@@ -201,9 +195,7 @@ void BeeApplication::init()
   addJob( mp_tickManager );
   QMetaObject::invokeMethod( mp_tickManager, "startTicks", Qt::QueuedConnection );
   qDebug() << "Network configuration manager is starting";
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-  QMetaObject::invokeMethod( mp_networkConfigurationManager, "updateConfigurations", Qt::QueuedConnection );
-#endif
+  mp_networkMonitor->checkNetworkStatus();
 }
 
 void BeeApplication::forceSleep()
@@ -513,37 +505,6 @@ void BeeApplication::onApplicationStateChanged( Qt::ApplicationState state )
   if( state == Qt::ApplicationSuspended )
     forceSleep();
 }
-
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-void BeeApplication::onNetworkConfigurationAdded( const QNetworkConfiguration& net_conf )
-{
-  if( net_conf.bearerType() == QNetworkConfiguration::BearerEthernet || net_conf.bearerType() == QNetworkConfiguration::BearerWLAN )
-  {
-#ifdef BEEBEEP_DEBUG
-    qDebug() << "Network configuration is added:" << qPrintable( net_conf.name() ) << "-" << qPrintable( net_conf.identifier() ) << "-" << qPrintable( net_conf.bearerTypeName() );
-#endif
-    onNetworkConfigurationChanged( net_conf );
-  }
-}
-
-void BeeApplication::onNetworkConfigurationChanged( const QNetworkConfiguration& net_conf )
-{
-  if( !net_conf.isValid() )
-  {
-    qWarning() << "Network configuration" << qPrintable( net_conf.name() ) << "-" << qPrintable( net_conf.identifier() ) << "is not valid";
-    return;
-  }
-
-  if( net_conf.bearerType() == QNetworkConfiguration::BearerEthernet || net_conf.bearerType() == QNetworkConfiguration::BearerWLAN )
-    emit networkConfigurationChanged( net_conf );
-}
-
-void BeeApplication::onNetworkConfigurationRemoved( const QNetworkConfiguration& net_conf )
-{
-  if( net_conf.bearerType() == QNetworkConfiguration::BearerEthernet || net_conf.bearerType() == QNetworkConfiguration::BearerWLAN )
-    qDebug() << "Network configuration is removed:" << qPrintable( net_conf.name() ) << "-" << qPrintable( net_conf.identifier() ) << "-" << qPrintable( net_conf.bearerTypeName() );
-}
-#endif
 
 void BeeApplication::onNetworkManagerOnlineStateChanged( bool is_online )
 {

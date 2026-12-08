@@ -26,6 +26,7 @@
 #include "SaveChatList.h"
 #include "Settings.h"
 #include <algorithm>
+#include <QSaveFile>
 
 
 MessageManager* MessageManager::mp_instance = Q_NULLPTR;
@@ -119,16 +120,15 @@ bool MessageManager::unsentMessagesCanBeSaved() const
 bool MessageManager::saveUnsentMessages( bool silent_mode )
 {
   QString file_name = Settings::instance().unsentMessagesFilePath();
-  QFile file( file_name );
   if( !Settings::instance().enableSaveData() || !Settings::instance().chatSaveUnsentMessages() )
   {
     if( !silent_mode )
       qDebug() << "Unsent chat messages are not saved because you have disabled this option";
-    if( file.exists() )
+    if( QFile::exists( file_name ) )
     {
       if( !silent_mode )
         qDebug() << "Unsent messages file removed:" << qPrintable( file_name );
-      file.remove();
+      QFile::remove( file_name );
     }
     return false;
   }
@@ -139,7 +139,10 @@ bool MessageManager::saveUnsentMessages( bool silent_mode )
     return false;
   }
 
-  if( !file.open( QIODevice::WriteOnly ) )
+  // Written to a temporary file and committed at the end: these are messages the user
+  // was told will be delivered, a truncated file would lose them
+  QSaveFile save_file( file_name );
+  if( !save_file.open( QIODevice::WriteOnly ) )
   {
     qWarning() << "Unable to open file" << qPrintable( file_name ) << ": saving unsent messages aborted";
     return false;
@@ -147,7 +150,7 @@ bool MessageManager::saveUnsentMessages( bool silent_mode )
 
   if( !silent_mode )
     qDebug() << "Saving unsent messages in" << qPrintable( file_name );
-  QDataStream stream( &file );
+  QDataStream stream( &save_file );
   stream.setVersion( Settings::instance().dataStreamVersion( false ) );
 
   QStringList file_header;
@@ -159,7 +162,7 @@ bool MessageManager::saveUnsentMessages( bool silent_mode )
   if( stream.status() != QDataStream::Ok )
   {
     qWarning() << "Datastream error: unable to save file header in" << qPrintable( file_name );
-    file.close();
+    save_file.cancelWriting();
     return false;
   }
 
@@ -183,7 +186,7 @@ bool MessageManager::saveUnsentMessages( bool silent_mode )
   if( stream.status() != QDataStream::Ok )
   {
     qWarning() << "Datastream error: unable to save number of unsent messages in" << qPrintable( file_name );
-    file.close();
+    save_file.cancelWriting();
     return false;
   }
   if( sl_smr_size > 0 )
@@ -196,12 +199,22 @@ bool MessageManager::saveUnsentMessages( bool silent_mode )
       if( stream.status() != QDataStream::Ok )
       {
         qWarning() << "Datastream error: unable to save unsent message" << sl_smr_counter << "in" << qPrintable( file_name );
-        file.close();
+        save_file.cancelWriting();
         return false;
       }
     }
   }
-  file.close();
+  if( stream.status() != QDataStream::Ok )
+  {
+    qWarning() << "Datastream error: unable to save unsent messages in" << qPrintable( file_name );
+    save_file.cancelWriting();
+    return false;
+  }
+  if( !save_file.commit() )
+  {
+    qWarning() << "Unable to save unsent messages in" << qPrintable( file_name ) << ":" << save_file.errorString();
+    return false;
+  }
   if( !silent_mode )
     qDebug() << sl_smr_size << "unsent messages saved";
   return true;

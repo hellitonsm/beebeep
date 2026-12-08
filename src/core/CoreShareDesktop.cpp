@@ -130,7 +130,7 @@ void Core::refuseToViewShareDesktop( VNumber from_user_id, VNumber to_user_id )
   else
   {
     qDebug() << qPrintable( from_user.path() ) << "has closed the view of your shared desktop";
-    QString sHtmlMsg = tr( "%1 %2 has closed the view of your shared desktop." ).arg( IconManager::instance().toHtml( "desktop-share-refused.png", "*G*" ), from_user.name() );
+    QString sHtmlMsg = tr( "%1 %2 has closed the view of your shared desktop." ).arg( IconManager::instance().toHtml( "desktop-share-refused.png", "*G*" ), from_user.name().toHtmlEscaped() );
     dispatchSystemMessage( ID_DEFAULT_CHAT, from_user.id(), sHtmlMsg, DispatchToAllChatsWithUser, ChatMessage::System, false );
     stopShareDesktop( from_user_id );
   }

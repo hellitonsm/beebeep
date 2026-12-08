@@ -43,7 +43,7 @@ QT += network xml widgets printsupport
 
 win32|unix {
   QT += multimedia
-#DEFINES += BEEBEEP_USE_VOICE_CHAT
+  DEFINES += BEEBEEP_USE_VOICE_CHAT
 }
 
 unix:!macx:!android: {

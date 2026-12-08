@@ -36,7 +36,7 @@ public:
 
   GuiFileTransferItem( QTreeWidget* );
   GuiFileTransferItem( QTreeWidgetItem* );
-  bool operator<( const GuiFileTransferItem& ) const;
+  bool operator<( const QTreeWidgetItem& ) const;
 
   inline VNumber peerId() const;
   inline VNumber userId() const;

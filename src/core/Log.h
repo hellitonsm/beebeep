@@ -101,13 +101,14 @@ private:
   QTextStream m_logStream;
   std::list<std::string> m_logList;
   std::list<std::string>::size_type m_maxLogLines;
+  std::list<std::string>::size_type m_logLinesNotInFile;
 
 };
 
 
 // Inline Functions
 inline void Log::setMaxLogLines( int new_value ) { m_maxLogLines = new_value; }
-inline void Log::clear() { m_logList.clear(); }
+inline void Log::clear() { m_logList.clear(); m_logLinesNotInFile = 0; }
 inline const std::list<std::string>& Log::toList() const { return m_logList; }
 
 

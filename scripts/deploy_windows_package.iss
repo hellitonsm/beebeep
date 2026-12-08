@@ -7,15 +7,15 @@
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
 AppId={{85A0D6B6-2163-425F-92E7-E0BC4CEDCE9A}
 AppName=BeeBEEP
-AppVersion=5.9.1
-AppVerName=BeeBEEP 5.9.1
+AppVersion=5.9.9-HSMBUILD0.2-dev
+AppVerName=BeeBEEP 5.9.9-HSMBUILD0.2-dev
 AppPublisher=Marco Mastroddi Software
 AppPublisherURL=https://www.beebeep.net/
 AppSupportURL=https://www.beebeep.net/
 AppUpdatesURL=https://www.beebeep.net/
 DefaultDirName={commonpf}\BeeBEEP
 DisableProgramGroupPage=yes
-OutputBaseFilename=beebeep-setup-5.9.1
+OutputBaseFilename=beebeep-setup-5.9.9-HSMBUILD0.2-dev
 SetupIconFile=..\src\beebeep.ico
 Compression=lzma
 SolidCompression=yes
@@ -49,6 +49,10 @@ Name: "{commonprograms}\BeeBEEP"; Filename: "{app}\beebeep.exe"
 Name: "{commondesktop}\BeeBEEP"; Filename: "{app}\beebeep.exe"; Tasks: desktopicon
 
 [Run]
+; Remove every rule naming this program first: older versions, a previous run,
+; or a cancelled prompt. netsh adds duplicates instead of replacing rules.
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\beebeep.exe"""; Flags: runhidden
+
 ; --- Inbound Rules (Allow incoming traffic to BeeBEEP) ---
 
 ; 1. UDP Rule for Peer Discovery (Kept on fixed port 36475 for LAN identification)
@@ -69,3 +73,5 @@ Filename: "{app}\beebeep.exe"; Description: "{cm:LaunchProgram,BeeBEEP}"; Flags:
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""BeeBEEP (UDP-In)"""; Flags: runhidden; RunOnceId: "CleanBeeBEEPUDPIn"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""BeeBEEP (TCP-In)"""; Flags: runhidden; RunOnceId: "CleanBeeBEEMPTCPIn"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""BeeBEEP (Out)"""; Flags: runhidden; RunOnceId: "CleanBeeBEEPOut"
+; Whatever else names this program: rules left by an older version upgraded in place, a block pair from a cancelled prompt
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\beebeep.exe"""; Flags: runhidden; RunOnceId: "CleanBeeBEEPByProgram"

@@ -32,6 +32,7 @@ HEADERS += core/Broadcaster.h \
   core/NetworkAddress.h \
   core/NetworkEntry.h \
   core/NetworkManager.h \
+  core/NetworkMonitor.h \
   core/PluginManager.h \
   core/Protocol.h \
   core/Random.h \
@@ -84,6 +85,7 @@ SOURCES +=  core/Broadcaster.cpp \
   core/NetworkAddress.cpp \
   core/NetworkEntry.cpp \
   core/NetworkManager.cpp \
+  core/NetworkMonitor.cpp \
   core/PluginManager.cpp \
   core/Protocol.cpp \
   core/Rijndael.cpp \

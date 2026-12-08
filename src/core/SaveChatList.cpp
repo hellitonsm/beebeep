@@ -27,6 +27,7 @@
 #include "Protocol.h"
 #include "SaveChatList.h"
 #include "Settings.h"
+#include <QSaveFile>
 
 
 SaveChatList::SaveChatList( QObject* parent )
@@ -89,8 +90,9 @@ bool SaveChatList::saveToFile( const QString& file_name, bool silent_mode  )
     return false;
   }
 
-  QString file_name_tmp = file_name + ".tmp";
-  QFile file( file_name_tmp );
+  // QSaveFile writes to a temporary file and replaces file_name only on commit():
+  // a crash, a full disk or a lost network drive never leaves a truncated file
+  QSaveFile file( file_name );
 
   if( !file.open( QIODevice::WriteOnly ) )
   {
@@ -98,7 +100,6 @@ bool SaveChatList::saveToFile( const QString& file_name, bool silent_mode  )
     return false;
   }
 
-  Settings::instance().addTemporaryFilePath( file_name_tmp );
   if( !silent_mode )
     qDebug() << "Saving chat messages in" << qPrintable( file_name );
 
@@ -120,11 +121,21 @@ bool SaveChatList::saveToFile( const QString& file_name, bool silent_mode  )
   else
     save_ok = saveChats( &stream, silent_mode );
 
-  file.close();
-  if( save_ok )
-    return QFile::exists( file_name ) ? (QFile::remove( file_name ) && file.rename( file_name )) : file.rename( file_name );
-  else
+  if( !save_ok || stream.status() != QDataStream::Ok )
+  {
+    file.cancelWriting();
     return false;
+  }
+
+  if( !file.commit() )
+  {
+    qWarning() << "Unable to save chat messages in" << qPrintable( file_name ) << ":" << file.errorString();
+    return false;
+  }
+
+  // Only now the messages are really on disk: if the commit fails the next autosave retries
+  ChatManager::instance().setChatMessagesSaved();
+  return true;
 }
 
 bool SaveChatList::saveChats( QDataStream* stream, bool silent_mode )
@@ -238,7 +249,11 @@ bool SaveChatList::saveChats( QDataStream* stream, bool silent_mode )
 
   if( num_saved_chats > 0 )
   {
-    stream->device()->seek( file_pos );
+    if( !stream->device()->seek( file_pos ) )
+    {
+      qWarning() << "Datastream error: unable to seek to the number of chats";
+      return false;
+    }
     (*stream) << num_saved_chats;
     if( stream->status() != QDataStream::Ok )
     {
@@ -247,7 +262,6 @@ bool SaveChatList::saveChats( QDataStream* stream, bool silent_mode )
     }
   }
 
-  ChatManager::instance().setChatMessagesSaved();
   if( !silent_mode )
     qDebug() << num_saved_chats << "chat saved";
   return true;

@@ -83,7 +83,7 @@ bool Core::downloadFile( VNumber user_id, const FileInfo& fi, bool show_message 
     if( show_message )
     {
       icon_html = IconManager::instance().toHtml( "red-ball.png", "*F*" );
-      dispatchSystemMessage( chat_to_show_message.isValid() ? chat_to_show_message.id() : ID_DEFAULT_CHAT, u.id(), tr( "%1 Unable to download %2 from %3: user is offline." ).arg( icon_html, fi.name(), Bee::userNameToShow( u, true ) ),
+      dispatchSystemMessage( chat_to_show_message.isValid() ? chat_to_show_message.id() : ID_DEFAULT_CHAT, u.id(), tr( "%1 Unable to download %2 from %3: user is offline." ).arg( icon_html, fi.name().toHtmlEscaped(), Bee::userNameToShow( u, true ) ),
                              chat_to_show_message.isValid() ? DispatchToChat : DispatchToDefaultAndPrivateChat, ChatMessage::FileTransfer, false );
     }
     qWarning() << "Unable to download" << fi.name() << "from" << u.path() << "because user is offline";
@@ -100,7 +100,7 @@ bool Core::downloadFile( VNumber user_id, const FileInfo& fi, bool show_message 
       {
         icon_html = IconManager::instance().toHtml( "red-ball.png", "*F*" );
         dispatchSystemMessage( chat_to_show_message.isValid() ? chat_to_show_message.id() : ID_DEFAULT_CHAT, u.id(), tr( "%1 Unable to download %2 from %3: folder %4 cannot be created." )
-                               .arg( icon_html, fi.name(), Bee::userNameToShow( u, true ), folder_path.absolutePath() ),
+                               .arg( icon_html, fi.name().toHtmlEscaped(), Bee::userNameToShow( u, true ), folder_path.absolutePath().toHtmlEscaped() ),
                                chat_to_show_message.isValid() ? DispatchToChat : DispatchToDefaultAndPrivateChat, ChatMessage::FileTransfer, false );
       }
       qWarning() << "Unable to download" << qPrintable( fi.name() ) << "because folder" << qPrintable( folder_path.absolutePath() ) << "can not be created";
@@ -114,7 +114,7 @@ bool Core::downloadFile( VNumber user_id, const FileInfo& fi, bool show_message 
     {
       icon_html = IconManager::instance().toHtml( "red-ball.png", "*F*" );
       dispatchSystemMessage( chat_to_show_message.isValid() ? chat_to_show_message.id() : ID_DEFAULT_CHAT, u.id(), tr( "%1 Unable to download %2 from %3: file extension '%4' is not allowed." )
-                             .arg( icon_html, fi.name(), Bee::userNameToShow( u, true ), file_info.suffix().toUpper() ),
+                             .arg( icon_html, fi.name().toHtmlEscaped(), Bee::userNameToShow( u, true ), file_info.suffix().toUpper().toHtmlEscaped() ),
                              chat_to_show_message.isValid() ? DispatchToChat : DispatchToDefaultAndPrivateChat, ChatMessage::FileTransfer, false );
     }
     qWarning() << "Unable to download" << qPrintable( fi.path() ) << "because file extension" << file_info.suffix() << "is not allowed";
@@ -125,7 +125,7 @@ bool Core::downloadFile( VNumber user_id, const FileInfo& fi, bool show_message 
   {
     icon_html = IconManager::instance().toHtml( "download.png", "*F*" );
     dispatchSystemMessage( chat_to_show_message.isValid() ? chat_to_show_message.id() : ID_DEFAULT_CHAT, u.id(), tr( "%1 Downloading %2 from %3." )
-                         .arg( icon_html, fi.name(), Bee::userNameToShow( u, true ) ),
+                         .arg( icon_html, fi.name().toHtmlEscaped(), Bee::userNameToShow( u, true ) ),
                          chat_to_show_message.isValid() ? DispatchToChat : DispatchToDefaultAndPrivateChat, ChatMessage::FileTransfer, false );
   }
 
@@ -154,7 +154,7 @@ void Core::checkFileTransferMessage( VNumber peer_id, VNumber user_id, const Fil
   QUrl file_url = QUrl::fromLocalFile( fi.path() );
 
   if( FileTransferPeer::stateIsStopped( ft_state ) )
-    sys_msg = QString( "%1 %2 %3 %4 %5: %6." ).arg( icon_html, action_txt, fi.isDownload() ? fi.name() : QString( "<a href=\"%1\">%2</a>" ).arg( file_url.toString(), fi.name() ), fi.isDownload() ? tr( "from" ) : tr( "to" ), Bee::userNameToShow( u, true ), Bee::lowerFirstLetter( msg ) );
+    sys_msg = QString( "%1 %2 %3 %4 %5: %6." ).arg( icon_html, action_txt, fi.isDownload() ? fi.name().toHtmlEscaped() : QString( "<a href=\"%1\">%2</a>" ).arg( file_url.toString( QUrl::FullyEncoded ), fi.name().toHtmlEscaped() ), fi.isDownload() ? tr( "from" ) : tr( "to" ), Bee::userNameToShow( u, true ), Bee::lowerFirstLetter( msg ) );
 
   if( fi.isDownload() && ft_state == FileTransferPeer::Completed )
   {
@@ -187,7 +187,7 @@ void Core::checkFileTransferMessage( VNumber peer_id, VNumber user_id, const Fil
     }
     else
     {
-      sys_msg_open_file = QString( "%1 %2" ).arg( icon_html ).arg( tr( "%1 sent %2." ).arg( Bee::userNameToShow( u, true ) ).arg( QString( "<a href=\"%1\">%2</a>" ).arg( file_url.toString(), fi.name() ) ) );
+      sys_msg_open_file = QString( "%1 %2" ).arg( icon_html ).arg( tr( "%1 sent %2." ).arg( Bee::userNameToShow( u, true ) ).arg( QString( "<a href=\"%1\">%2</a>" ).arg( file_url.toString( QUrl::FullyEncoded ), fi.name().toHtmlEscaped() ) ) );
       file_url.setScheme( FileInfo::urlSchemeShowFileInFolder() );
       sys_msg_open_file += QString( " " );
       sys_msg_open_file += tr( "Open %1." ).arg( QString( "<a href=\"%1\">%2</a>" ).arg( file_url.toString(), tr( "folder" ) ) );
@@ -417,7 +417,7 @@ bool Core::sendFileToUser( const User& u, const QString& file_path, const QStrin
         qDebug() << "Sending file" << fi.path() << "to" << qPrintable( u.path() );
         file_sent = true;
         QUrl file_url = QUrl::fromLocalFile( fi.path() );
-        QString msg = tr( "%1 Sending %2 to %3." ).arg( icon_html, QString( "<a href=\"%1\">%2</a>" ).arg( file_url.toString(), fi.name() ), Bee::userNameToShow( u, true ) );
+        QString msg = tr( "%1 Sending %2 to %3." ).arg( icon_html, QString( "<a href=\"%1\">%2</a>" ).arg( file_url.toString( QUrl::FullyEncoded ), fi.name().toHtmlEscaped() ), Bee::userNameToShow( u, true ) );
         file_url.setScheme( FileInfo::urlSchemeShowFileInFolder() );
         msg += QString( " " );
         msg += tr( "Open %1." ).arg( QString( "<a href=\"%1\">%2</a>" ).arg( file_url.toString(), tr( "folder" ) ) );
@@ -429,7 +429,7 @@ bool Core::sendFileToUser( const User& u, const QString& file_path, const QStrin
     if( !file_sent )
     {
       dispatchSystemMessage( chat_selected.isValid() ? chat_selected.id() : ID_DEFAULT_CHAT, u.id(), tr( "%1 Unable to send %2: %3 is not connected." )
-                             .arg( icon_html ).arg( fi.name() ).arg( Bee::userNameToShow( u, true ) ),
+                             .arg( icon_html ).arg( fi.name().toHtmlEscaped() ).arg( Bee::userNameToShow( u, true ) ),
                              chat_selected.isValid() ? DispatchToChat : DispatchToDefaultAndPrivateChat, ChatMessage::FileTransfer, false );
     }
   }
@@ -463,7 +463,7 @@ void Core::refuseToDownloadFile( VNumber user_id, const FileInfo& fi )
 
   Chat chat_to_show_message = ChatManager::instance().findChatByPrivateId( fi.chatPrivateId(), false, user_id );
   dispatchSystemMessage( chat_to_show_message.isValid() ? chat_to_show_message.id() : ID_DEFAULT_CHAT, u.id(), tr( "%1 You have refused to download %2 from %3." )
-                         .arg( IconManager::instance().toHtml( "red-ball.png", "*F*" ), fi.name(), Bee::userNameToShow( u, true ) ),
+                         .arg( IconManager::instance().toHtml( "red-ball.png", "*F*" ), fi.name().toHtmlEscaped(), Bee::userNameToShow( u, true ) ),
                          chat_to_show_message.isValid() ? DispatchToChat : DispatchToDefaultAndPrivateChat, ChatMessage::FileTransfer, false );
 
   Connection* c = connection( u.id() );
@@ -872,7 +872,9 @@ void Core::buildShareBoxFileList( const User& u, const QString& folder_name, boo
 #ifdef BEEBEEP_DEBUG
   qDebug() << "BeeBOX builds file list in folder" << qPrintable( folder_name ) << "for user" << qPrintable( u.path() );
 #endif
-  QString folder_path = QString( "%1%2%3" ).arg( Settings::instance().shareBoxPath() ).arg( QDir::separator() ).arg( folder_name );
+  // folder_name may come from a remote peer: it must stay inside the BeeBOX folder
+  QString safe_folder_name = Bee::sanitizeRemoteRelativePath( folder_name );
+  QString folder_path = QString( "%1%2%3" ).arg( Settings::instance().shareBoxPath() ).arg( QDir::separator() ).arg( safe_folder_name );
   if( create_folder )
   {
     QDir share_box_folder( Settings::instance().shareBoxPath() );
@@ -890,7 +892,7 @@ void Core::buildShareBoxFileList( const User& u, const QString& folder_name, boo
   }
 
   BuildFileList *bfl = new BuildFileList;
-  bfl->init( folder_name, folder_path, u.id() );
+  bfl->init( safe_folder_name, folder_path, u.id() );
   connect( bfl, SIGNAL( listCompleted() ), this, SLOT( sendShareBoxList() ) );
   if( beeApp )
     beeApp->addJob( bfl );

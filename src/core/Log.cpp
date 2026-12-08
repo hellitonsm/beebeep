@@ -22,6 +22,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "Log.h"
+#include <iterator>
 #include <QApplication>
 #include <QDateTime>
 #include <QDir>
@@ -49,6 +50,7 @@ Log::Log()
 {
   m_logStream.setDevice( &m_logFile );
   m_maxLogLines = 5000;
+  m_logLinesNotInFile = 0;
 }
 
 Log::~Log()
@@ -177,14 +179,20 @@ bool Log::dumpLogToFile()
   if( m_logList.empty() )
     return false;
 
-  const std::list<std::string>::const_iterator it = m_logList.begin();
+  if( m_logLinesNotInFile == 0 )
+    return false;
+
+  std::list<std::string>::const_iterator it = m_logList.begin();
+  std::advance( it, m_logList.size() - m_logLinesNotInFile );
   while( it != m_logList.end() )
   {
     m_logStream << QString::fromStdString( *it );
     m_logStream << "\n";
     m_logStream.flush();
+    ++it;
   }
 
+  m_logLinesNotInFile = 0;
   return true;
 }
 
@@ -206,7 +214,8 @@ void Log::add( QtMsgType mt, const QString& log_txt, const QString& log_note )
 
   QString log_line = logNodeToString( ln );
 
-  if( m_logFile.isOpen() )
+  bool write_in_file = m_logFile.isOpen() && m_logLinesNotInFile == 0;
+  if( write_in_file )
   {
     m_logStream << log_line;
     m_logStream << "\n";
@@ -225,8 +234,14 @@ void Log::add( QtMsgType mt, const QString& log_txt, const QString& log_note )
   }
 
   if( m_logList.size() > m_maxLogLines )
+  {
+    if( m_logLinesNotInFile == m_logList.size() )
+      --m_logLinesNotInFile;
     m_logList.pop_front();
+  }
   m_logList.push_back( log_line.toStdString() );
+  if( !write_in_file )
+    ++m_logLinesNotInFile;
 }
 
 void LogMessageHandler( QtMsgType type, const QMessageLogContext &context, const QString &msg )

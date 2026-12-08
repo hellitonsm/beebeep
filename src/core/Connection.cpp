@@ -63,8 +63,8 @@ void Connection::parseData( const QByteArray& message_data )
   Message m = Protocol::instance().toMessage( message_data, protocolVersion() );
   if( !m.isValid() )
   {
-    qWarning() << "Connection from" << qPrintable( networkAddress().toString() ) << "has received an invalid message data";
-    emit abortRequest();
+    // Newer peers may send message types unknown to this version: drop the message but keep the connection
+    qWarning() << "Connection from" << qPrintable( networkAddress().toString() ) << "has received an invalid or unknown message data and drops it";
     return;
   }
 

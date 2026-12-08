@@ -48,7 +48,9 @@ public slots:
   void buildList();
 
 protected:
-  void loadSavedChats( QDataStream* );
+  bool loadSavedChats( QDataStream* );
+  bool loadSavedChatsFromFile( const QString& );
+  void preserveUnreadableFile( const QString& );
   void loadUnsentMessages();
   QString checkAuthCodeFromFileHeader( const QStringList& file_header, const QString& file_name );
   void clearCacheItems();

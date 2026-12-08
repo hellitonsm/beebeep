@@ -177,7 +177,7 @@ void GuiShareBox::updateCurrentFolderLabel( VNumber user_id )
   {
     if( Settings::instance().useShareBox() )
     {
-      folder_label->setText( Bee::convertToNativeFolderSeparator( QString( "<b>./%1</b>" ).arg( m_myCurrentFolder ) ) );
+      folder_label->setText( QString( "<b>./%1</b>" ).arg( Bee::convertToNativeFolderSeparator( m_myCurrentFolder ).toHtmlEscaped() ) );
       folder_label->setToolTip( QString( "%1%2%3" ).arg( Settings::instance().shareBoxPath() ).arg( QDir::separator() ).arg( m_myCurrentFolder ) );
     }
     else
@@ -189,7 +189,7 @@ void GuiShareBox::updateCurrentFolderLabel( VNumber user_id )
   else
   {
     if( Settings::instance().useShareBox() )
-      folder_label->setText( Bee::convertToNativeFolderSeparator( QString( "<b>./%1</b>" ).arg( m_outCurrentFolder ) ) );
+      folder_label->setText( QString( "<b>./%1</b>" ).arg( Bee::convertToNativeFolderSeparator( m_outCurrentFolder ).toHtmlEscaped() ) );
     else
       folder_label->setText( "" );
   }
@@ -431,7 +431,7 @@ void GuiShareBox::onShareFolderUnavailable( const User& u, const QString& folder
   if( u.isLocal() )
   {
     if( mp_cbEnableMyBox->isChecked() )
-      QMessageBox::information( this, Settings::instance().programName(), tr( "%1: access denied." ).arg( folder_path ) );
+      QMessageBox::information( this, Settings::instance().programName(), Qt::convertFromPlainText( tr( "%1: access denied." ).arg( folder_path ), Qt::WhiteSpaceNormal ) );
   }
   else
   {
@@ -441,7 +441,8 @@ void GuiShareBox::onShareFolderUnavailable( const User& u, const QString& folder
     if( folder_path != m_outCurrentFolder )
       return;
 
-    mp_lOutBox->setText( tr( "%1 <b>%2</b>" ).arg( folder_path.isEmpty() ? QString( "BeeBOX" ) : folder_path ).arg( tr( "is unavailable" ) ) );
+    QString shown_folder_path = folder_path.isEmpty() ? QString( "BeeBOX" ) : folder_path.toHtmlEscaped();
+    mp_lOutBox->setText( tr( "%1 <b>%2</b>" ).arg( shown_folder_path ).arg( tr( "is unavailable" ) ) );
     mp_outBox->setToolTip( Bee::removeHtmlTags( mp_lOutBox->text() ) );
   }
 
@@ -522,10 +523,11 @@ void GuiShareBox::dropInMyBox( const QString& share_path )
     qDebug() << "Drop in MY BeeBOX the file" << file_info.name() << "->" << from_path;
 #endif
     QString to_path;
+    QString safe_file_name = Bee::sanitizeRemoteFileName( file_info.name() );
     if( m_myCurrentFolder.isEmpty() )
-      to_path = Bee::convertToNativeFolderSeparator( QString( "%1/%2" ).arg( Settings::instance().shareBoxPath(), file_info.name() ) );
+      to_path = Bee::convertToNativeFolderSeparator( QString( "%1/%2" ).arg( Settings::instance().shareBoxPath(), safe_file_name ) );
     else
-      to_path = Bee::convertToNativeFolderSeparator( QString( "%1/%2/%3" ).arg( Settings::instance().shareBoxPath(), m_myCurrentFolder, file_info.name() ) );
+      to_path = Bee::convertToNativeFolderSeparator( QString( "%1/%2/%3" ).arg( Settings::instance().shareBoxPath(), m_myCurrentFolder, safe_file_name ) );
 
     emit shareBoxDownloadRequest( m_userId, file_info, to_path );
   }

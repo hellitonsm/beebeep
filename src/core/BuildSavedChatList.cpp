@@ -113,32 +113,30 @@ void BuildSavedChatList::buildList()
         }
       }
 
+      QString alternative_file_name = Settings::instance().autoSavedChatsFilePath();
       if( use_backup )
       {
         file_name = Settings::instance().autoSavedChatsFilePath();
+        alternative_file_name = Settings::instance().savedChatsFilePath();
         qDebug() << "Loading saved chats from backup file" << qPrintable( file_name );
       }
 
-      QFile file( file_name );
-      if( file.open( QIODevice::ReadOnly ) )
+      // The next save replaces both files with what is loaded now:
+      // an unreadable file is copied aside first and the other file is tried
+      if( !loadSavedChatsFromFile( file_name ) )
       {
-        QDataStream stream( &file );
-        stream.setVersion( Settings::instance().dataStreamVersion( true ) );
+        m_savedChats.clear();
+        if( QFile::exists( file_name ) )
+          preserveUnreadableFile( file_name );
 
-        QStringList file_header;
-        stream >> file_header;
-        if( stream.status() == QDataStream::Ok )
+        if( QFile::exists( alternative_file_name ) )
         {
-          m_savedChatsAuthCode = checkAuthCodeFromFileHeader( file_header, file_name );
-          loadSavedChats( &stream );
+          qWarning() << "Loading saved chats from alternative file" << qPrintable( alternative_file_name );
+          m_savedChats.clear();
+          if( !loadSavedChatsFromFile( alternative_file_name ) )
+            preserveUnreadableFile( alternative_file_name );
         }
-        else
-          qWarning() << "Error reading header datastream, abort loading saved chats";
-
-        file.close();
       }
-      else
-        qWarning() << "Unable to open file" << qPrintable( file_name ) << ": loading saved chats aborted";
     }
 
     loadUnsentMessages();
@@ -150,7 +148,43 @@ void BuildSavedChatList::buildList()
   emit listCompleted();
 }
 
-void BuildSavedChatList::loadSavedChats( QDataStream* stream )
+bool BuildSavedChatList::loadSavedChatsFromFile( const QString& file_name )
+{
+  QFile file( file_name );
+  if( !file.open( QIODevice::ReadOnly ) )
+  {
+    qWarning() << "Unable to open file" << qPrintable( file_name ) << ": loading saved chats aborted";
+    return false;
+  }
+
+  QDataStream stream( &file );
+  stream.setVersion( Settings::instance().dataStreamVersion( true ) );
+
+  bool load_ok = false;
+  QStringList file_header;
+  stream >> file_header;
+  if( stream.status() == QDataStream::Ok )
+  {
+    m_savedChatsAuthCode = checkAuthCodeFromFileHeader( file_header, file_name );
+    load_ok = loadSavedChats( &stream );
+  }
+  else
+    qWarning() << "Error reading header datastream, abort loading saved chats";
+
+  file.close();
+  return load_ok;
+}
+
+void BuildSavedChatList::preserveUnreadableFile( const QString& file_name )
+{
+  QString copy_file_name = QString( "%1.unreadable-%2" ).arg( file_name, QDateTime::currentDateTime().toString( "yyyyMMdd-hhmmss" ) );
+  if( QFile::copy( file_name, copy_file_name ) )
+    qWarning() << "Unreadable file" << qPrintable( file_name ) << "preserved as" << qPrintable( copy_file_name );
+  else
+    qWarning() << "Unable to preserve unreadable file" << qPrintable( file_name ) << "as" << qPrintable( copy_file_name );
+}
+
+bool BuildSavedChatList::loadSavedChats( QDataStream* stream )
 {
   qint32 num_of_chats = 0;
   (*stream) >> num_of_chats;
@@ -158,11 +192,17 @@ void BuildSavedChatList::loadSavedChats( QDataStream* stream )
   if( stream->status() != QDataStream::Ok )
   {
     qWarning() << "Error reading number of chats in datastream, abort loading saved chats";
-    return;
+    return false;
   }
 
-  if( num_of_chats <= 0 )
-    return;
+  if( num_of_chats < 0 )
+  {
+    qWarning() << "Invalid number of chats" << num_of_chats << "in datastream, abort loading saved chats";
+    return false;
+  }
+
+  if( num_of_chats == 0 )
+    return true;
 
   QString chat_name_encrypted;
   QString chat_text_encrypted;
@@ -176,7 +216,7 @@ void BuildSavedChatList::loadSavedChats( QDataStream* stream )
     if( stream->status() != QDataStream::Ok )
     {
       qWarning() << "Error reading datastream, abort loading chat:" << i;
-      return;
+      return false;
     }
     chat_name = Settings::instance().simpleDecrypt( chat_name_encrypted );
 
@@ -184,7 +224,7 @@ void BuildSavedChatList::loadSavedChats( QDataStream* stream )
     if( stream->status() != QDataStream::Ok )
     {
       qWarning() << "Error reading datastream, abort loading chat:" << qPrintable( chat_name );
-      return;
+      return false;
     }
     chat_text = Settings::instance().simpleDecrypt( chat_text_encrypted );
 
@@ -196,6 +236,7 @@ void BuildSavedChatList::loadSavedChats( QDataStream* stream )
       m_savedChats.insert( chat_name, chat_text );
   }
   qDebug() << m_savedChats.size() << "saved chats found";
+  return true;
 }
 
 void BuildSavedChatList::loadUnsentMessages()
@@ -214,10 +255,12 @@ void BuildSavedChatList::loadUnsentMessages()
 
   QStringList file_header;
   stream >> file_header;
+  // The next save rewrites the file with what is loaded now: keep a copy of an unreadable one
   if( stream.status() != QDataStream::Ok )
   {
     qWarning() << "Error reading header datastream, abort loading unsent messages";
     file.close();
+    preserveUnreadableFile( file_name );
     return;
   }
 
@@ -229,8 +272,19 @@ void BuildSavedChatList::loadUnsentMessages()
   {
     qWarning() << "Error reading number of unsent messages datastream, abort loading unsent messages";
     file.close();
+    preserveUnreadableFile( file_name );
     return;
   }
+
+  if( num_of_unsent_messages < 0 )
+  {
+    qWarning() << "Invalid number of unsent messages" << num_of_unsent_messages << "in datastream, abort loading unsent messages";
+    file.close();
+    preserveUnreadableFile( file_name );
+    return;
+  }
+
+  bool load_error = false;
 
   if( num_of_unsent_messages > 0 )
   {
@@ -241,6 +295,7 @@ void BuildSavedChatList::loadUnsentMessages()
       if( stream.status() != QDataStream::Ok )
       {
         qWarning() << "Error reading datastream, abort loading unsent message:" << i;
+        load_error = true;
         break;
       }
 
@@ -249,6 +304,7 @@ void BuildSavedChatList::loadUnsentMessages()
       if( !mr.isValid() )
       {
         qWarning() << "Error reading saved unsent message:" << i;
+        load_error = true;
         continue;
       }
 
@@ -260,6 +316,11 @@ void BuildSavedChatList::loadUnsentMessages()
     qDebug() << "0 saved unsent messaged found in" << qPrintable( file_name );
 
   file.close();
+  if( load_error )
+  {
+    m_unsentMessages.clear();
+    preserveUnreadableFile( file_name );
+  }
 }
 
 void BuildSavedChatList::clearCacheItems()

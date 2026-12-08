@@ -170,7 +170,7 @@ void GuiFileTransferItem::update()
   setText( ColumnSort, sort_string );
 }
 
-bool GuiFileTransferItem::operator<( const GuiFileTransferItem& item ) const
+bool GuiFileTransferItem::operator<( const QTreeWidgetItem& item ) const
 {
   return text( ColumnSort ) < item.text( ColumnSort );
 }

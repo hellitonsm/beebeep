@@ -44,6 +44,8 @@ namespace Bee
   inline VNumber qVariantToVNumber( const QVariant&, bool *ok = Q_NULLPTR );
   inline FileSizeType qVariantToFileSizeType( const QVariant&, bool *ok = Q_NULLPTR );
   QString uniqueFilePath( const QString&, bool add_date_time );
+  QString sanitizeRemoteFileName( const QString& );
+  QString sanitizeRemoteRelativePath( const QString& );
   QString suffixFromFile( const QString& );
   FileType fileTypeFromSuffix( const QString& );
   bool isFileTypeAudio( const QString& );
@@ -51,6 +53,7 @@ namespace Bee
   bool isFileTypeImage( const QString& );
   bool isFileTypeDocument( const QString& );
   bool isFileTypeExe( const QString& );
+  bool isFileTypeUnsafeToOpen( const QString& );
   bool isFileTypeBundle( const QString& );
   bool isFileTypeCompressed( const QString& );
   bool isLocalFile( const QUrl& );

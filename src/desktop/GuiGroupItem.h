@@ -40,7 +40,7 @@ public:
   GuiGroupItem( QTreeWidget* );
   GuiGroupItem( QTreeWidgetItem* );
 
-  bool operator<( const GuiGroupItem& ) const;
+  bool operator<( const QTreeWidgetItem& ) const;
 
   void init( VNumber item_id, bool is_group );
 

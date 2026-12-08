@@ -251,9 +251,7 @@ int main( int argc, char *argv[] )
   /* Init BeeCore */
   Core bee_core;
   bee_core.init();
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-  QObject::connect( &bee_app, SIGNAL( networkConfigurationChanged( const QNetworkConfiguration& ) ), &bee_core, SLOT( updateNetworkConfiguration( const QNetworkConfiguration& ) ) );
-#endif
+  QObject::connect( &bee_app, SIGNAL( networkConfigurationChanged() ), &bee_core, SLOT( updateNetworkConfiguration() ) );
   if( !QSystemTrayIcon::isSystemTrayAvailable() )
     qWarning() << "System tray icon is not available in this OS";
 

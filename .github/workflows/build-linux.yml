@@ -9,7 +9,7 @@ on:
   workflow_call:
 
 env:
-  BEEBEEP_VERSION: 5.9.1-1586-dev
+  BEEBEEP_VERSION: 5.9.9-HSMBUILD0.2-dev
 
 jobs:
   build-linux:

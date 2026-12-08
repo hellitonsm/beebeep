@@ -635,6 +635,12 @@ void GuiMain::stopCore()
     gsd->close();
 #endif
 
+  if( m_coreIsConnecting )
+  {
+    qDebug() << "Core is connecting... abort the operations";
+    m_coreIsConnecting = false;
+  }
+
   beeCore->stop();
 }
 
@@ -1648,7 +1654,7 @@ void GuiMain::settingsChanged( QAction* act )
     Settings::instance().setChatShowMessageTimestamp( act->isChecked() );
     refresh_chat = true;
     break;
-  case 106:
+  case 108:
     Settings::instance().setChatShowMessageDatestamp( act->isChecked() );
     refresh_chat = true;
     break;
@@ -2747,7 +2753,7 @@ bool GuiMain::askToDownloadFile( const User& u, const FileInfo& fi, const QStrin
 {
   if( !Settings::instance().enableFileTransfer() )
   {
-    QMessageBox::warning( activeWindow(), Settings::instance().programName(), tr( "File transfer is disabled. You cannot download %1." ).arg( fi.name() ) );
+    QMessageBox::warning( activeWindow(), Settings::instance().programName(), Qt::convertFromPlainText( tr( "File transfer is disabled. You cannot download %1." ).arg( fi.name() ), Qt::WhiteSpaceNormal ) );
     return false;
   }
 
@@ -2763,7 +2769,8 @@ bool GuiMain::askToDownloadFile( const User& u, const FileInfo& fi, const QStrin
           raiseOnTop();
         mp_actViewNewMessage->setEnabled( true );
       }
-      QString msg = tr( "Do you want to download %1 (%2) from %3?" ).arg( fi.name(), Bee::bytesToString( fi.size() ), Bee::userNameToShow( u, false ) );
+      // QMessageBox renders rich text: file name and nickname come from the peer
+      QString msg = Qt::convertFromPlainText( tr( "Do you want to download %1 (%2) from %3?" ).arg( fi.name(), Bee::bytesToString( fi.size() ), Bee::userNameToShow( u, false ) ), Qt::WhiteSpaceNormal );
       msg_result = QMessageBox::question( this, Settings::instance().programName(), msg, tr( "No" ), tr( "Yes" ), tr( "Yes, and don't ask anymore" ), 0, 0 );
     }
     else
@@ -2779,7 +2786,7 @@ bool GuiMain::askToDownloadFile( const User& u, const FileInfo& fi, const QStrin
 
   if( msg_result > 0 )
   {
-    QFileInfo qfile_info( download_path, fi.name() );
+    QFileInfo qfile_info( download_path, Bee::sanitizeRemoteFileName( fi.name() ) );
     qDebug() << "You accept to download" << fi.name() << "from" << qPrintable( u.path() );
     if( qfile_info.exists() && Settings::instance().onExistingFileAction() == Settings::GenerateNewFileName )
     {
@@ -2872,7 +2879,7 @@ void GuiMain::downloadFolder( const User& u, const QString& folder_name, const Q
 {
   if( !Settings::instance().enableFileTransfer() )
   {
-    QMessageBox::warning( activeWindow(), Settings::instance().programName(), tr( "File transfer is disabled. You cannot download %1." ).arg( folder_name ) );
+    QMessageBox::warning( activeWindow(), Settings::instance().programName(), Qt::convertFromPlainText( tr( "File transfer is disabled. You cannot download %1." ).arg( folder_name ), Qt::WhiteSpaceNormal ) );
     return;
   }
 
@@ -2886,7 +2893,8 @@ void GuiMain::downloadFolder( const User& u, const QString& folder_name, const Q
 
   if( msg_result == 0 )
   {
-    QString msg = tr( "Do you want to download folder %1 (%2 files) from %3?" ).arg( folder_name ).arg( file_info_list.size() ).arg( u.name() );
+    // QMessageBox renders rich text: folder name and nickname come from the peer
+    QString msg = Qt::convertFromPlainText( tr( "Do you want to download folder %1 (%2 files) from %3?" ).arg( folder_name ).arg( file_info_list.size() ).arg( u.name() ), Qt::WhiteSpaceNormal );
     msg_result = QMessageBox::question( activeWindow(), Settings::instance().programName(), msg, tr( "No" ), tr( "Yes" ), tr( "Yes, and don't ask anymore" ), 0, 0 );
   }
 
@@ -3015,7 +3023,9 @@ void GuiMain::showVCard( VNumber user_id )
   gvc->setVCard( u, ChatManager::instance().privateChatForUser( u.id() ).id(), beeCore->isConnected() );
 
   QPoint cursor_pos = QCursor::pos();
-  QRect screen_rect = qApp->screenAt( cursor_pos )->availableGeometry();
+  QScreen* scr = qApp->screenAt( cursor_pos );
+  QScreen* target_screen = scr ? scr : qApp->primaryScreen();
+  QRect screen_rect = target_screen ? target_screen->availableGeometry() : QRect( cursor_pos.x(), cursor_pos.y(), 1, 1 );
   int diff_margin = cursor_pos.x() + gvc->size().width() - screen_rect.width();
   if( diff_margin > 0 )
     cursor_pos.setX( cursor_pos.x() - gvc->size().width() - 16 );
@@ -3209,6 +3219,21 @@ void GuiMain::openUrl( const QUrl& file_url )
   openUrlFromChat( file_url, ID_INVALID );
 }
 
+// A path written by a peer can point to another computer: on Windows even checking that
+// \\host\share\file exists connects to host and sends the user's credentials (NTLM)
+static bool confirmNetworkPathFromChat( const QString& file_path )
+{
+#if defined( Q_OS_WIN )
+  if( file_path.startsWith( QLatin1String( "\\\\" ) ) || file_path.startsWith( QLatin1String( "//" ) ) )
+    return QMessageBox::question( qApp->activeWindow(), Settings::instance().programName(),
+                                  Qt::convertFromPlainText( GuiMain::tr( "%1 is on another computer. Do you want to open it?" ).arg( file_path ), Qt::WhiteSpaceNormal ),
+                                  GuiMain::tr( "Yes" ), GuiMain::tr( "No" ), QString(), 1, 1 ) == 0;
+#else
+  Q_UNUSED( file_path );
+#endif
+  return true;
+}
+
 void GuiMain::openUrlFromChat( const QUrl& file_url, VNumber chat_id )
 {
 #ifdef BEEBEEP_DEBUG
@@ -3239,6 +3264,8 @@ void GuiMain::openUrlFromChat( const QUrl& file_url, VNumber chat_id )
   {
     QUrl adj_file_url = file_url;
     adj_file_url.setScheme( QLatin1String( "file" ) );
+    if( !confirmNetworkPathFromChat( Bee::convertToNativeFolderSeparator( adj_file_url.toLocalFile() ) ) )
+      return;
     if( !Bee::showFileInGraphicalShell( Bee::convertToNativeFolderSeparator( adj_file_url.toLocalFile() ) ) )
     {
       QFileInfo file_info_url( adj_file_url.toLocalFile() );
@@ -3271,11 +3298,14 @@ void GuiMain::openUrlFromChat( const QUrl& file_url, VNumber chat_id )
       return;
     }
 
+    if( !confirmNetworkPathFromChat( file_path ) )
+      return;
+
     QFileInfo fi( file_path );
     if( !fi.exists() )
     {
       QMessageBox::information( qApp->activeWindow(), Settings::instance().programName(),
-                                tr( "%1: no such file or directory." ).arg( file_path.isEmpty() ? file_url.toString() : file_path ), tr( "Ok" ) );
+                                Qt::convertFromPlainText( tr( "%1: no such file or directory." ).arg( file_path ), Qt::WhiteSpaceNormal ), tr( "Ok" ) );
       return;
     }
 
@@ -3284,15 +3314,17 @@ void GuiMain::openUrlFromChat( const QUrl& file_url, VNumber chat_id )
 #else
     bool is_exe_file = fi.isExecutable() && !fi.isDir();
 #endif
+    if( !fi.isDir() && Bee::isFileTypeUnsafeToOpen( fi.suffix() ) )
+      is_exe_file = true;
     if( is_exe_file && QMessageBox::question( qApp->activeWindow(), Settings::instance().programName(),
-                             tr( "Do you want to open the file %1?" ).arg( file_path ),
+                             Qt::convertFromPlainText( tr( "Do you want to open the file %1?" ).arg( file_path ), Qt::WhiteSpaceNormal ),
                              tr( "Yes" ), tr( "No" ), QString(), 1, 1 ) != 0 )
       return;
 
     qDebug() << "Open file:" << file_path;
     if( !QDesktopServices::openUrl( QUrl::fromLocalFile( file_path ) ) )
       QMessageBox::information( qApp->activeWindow(), Settings::instance().programName(),
-                              tr( "Unable to open %1" ).arg( file_path.isEmpty() ? file_url.toString() : file_path ), tr( "Ok" ) );
+                              Qt::convertFromPlainText( tr( "Unable to open %1" ).arg( file_path ), Qt::WhiteSpaceNormal ), tr( "Ok" ) );
   }
   else
   {
@@ -3499,6 +3531,8 @@ void GuiMain::removeSavedChat( const QString& chat_name )
     }
   }
   beeCore->removeSavedChat( chat_name );
+  mp_savedChatList->updateSavedChats();
+  updateTabTitles();
 }
 
 void GuiMain::linkSavedChat( const QString& chat_name )
@@ -3888,7 +3922,7 @@ void GuiMain::showChatSettingsMenu()
   act = mp_menuChat->addAction( tr( "Show the datestamp" ), this, SLOT( settingsChanged() ) );
   act->setCheckable( true );
   act->setChecked( Settings::instance().chatShowMessageDatestamp() );
-  act->setData( 106 );
+  act->setData( 108 );
   act = mp_menuChat->addAction( tr( "Show the time with the AM/PM notation" ), this, SLOT( settingsChanged() ) );
   act->setCheckable( true );
   act->setChecked( Settings::instance().useMessageTimestampWithAP() );

@@ -1404,7 +1404,7 @@ Message Protocol::fileInfoToMessage( const FileInfo& fi, int proto_version )
 FileInfo Protocol::fileInfoFromMessage( const Message& m, int proto_version )
 {
   FileInfo fi( 0, FileInfo::Download );
-  fi.setNameAndSuffix( m.text() );
+  fi.setNameAndSuffix( Bee::sanitizeRemoteFileName( m.text() ) );
   QStringList sl = m.data().split( DATA_FIELD_SEPARATOR );
   if( sl.size() < 4 )
     return fi;
@@ -1422,7 +1422,7 @@ FileInfo Protocol::fileInfoFromMessage( const Message& m, int proto_version )
     fi.setFileHash( fileInfoHashTmp( fi.id(), fi.name(), fi.size() ) );
 
   if( !sl.isEmpty() )
-    fi.setShareFolder( sl.takeFirst() );
+    fi.setShareFolder( Bee::sanitizeRemoteRelativePath( sl.takeFirst() ) );
 
   if( !sl.isEmpty() )
     fi.setIsInShareBox( sl.takeFirst() == QString( "1" ) );
@@ -1432,9 +1432,10 @@ FileInfo Protocol::fileInfoFromMessage( const Message& m, int proto_version )
 
   if( !sl.isEmpty() )
   {
-    if( !sl.first().isEmpty() )
+    QString modified_date_time = sl.takeFirst();
+    if( !modified_date_time.isEmpty() )
     {
-      QDateTime dt_last_modified = QDateTime::fromString( sl.takeFirst(), Qt::ISODate );
+      QDateTime dt_last_modified = QDateTime::fromString( modified_date_time, Qt::ISODate );
       if( dt_last_modified.isValid() )
       {
         if( proto_version >= FILE_TRANSFER_UTC_MODIFIED_DATE_PROTO_VERSION )
@@ -1640,7 +1641,7 @@ QList<FileInfo> Protocol::messageFolderToInfoList( const Message& m, const QHost
   }
 
   int server_port = sl.takeFirst().toInt();
-  QString folder_name = sl.takeFirst();
+  QString folder_name = Bee::sanitizeRemoteRelativePath( sl.takeFirst() );
   if( pFolderName )
     *pFolderName = folder_name;
 
@@ -1656,13 +1657,13 @@ QList<FileInfo> Protocol::messageFolderToInfoList( const Message& m, const QHost
       fi.setTransferType( FileInfo::Download );
       fi.setHostAddress( server_address );
       fi.setHostPort( static_cast<quint16>(server_port) );
-      fi.setNameAndSuffix( sl_tmp.takeFirst() );
+      fi.setNameAndSuffix( Bee::sanitizeRemoteFileName( sl_tmp.takeFirst() ) );
       sl_tmp.takeFirst(); // suffix obsolete since 5.8.3
       fi.setSize( Bee::qVariantToVNumber( sl_tmp.takeFirst() ) );
       fi.setId( Bee::qVariantToVNumber( sl_tmp.takeFirst() ) );
       fi.setPassword( sl_tmp.takeFirst().toUtf8() );
       fi.setFileHash( sl_tmp.takeFirst() );
-      fi.setShareFolder( Bee::convertToNativeFolderSeparator( sl_tmp.takeFirst() ) );
+      fi.setShareFolder( Bee::sanitizeRemoteRelativePath( sl_tmp.takeFirst() ) );
       if( !sl_tmp.isEmpty() )
         fi.setChatPrivateId( sl_tmp.takeFirst() );
       file_info_list.append( fi );
@@ -1732,7 +1733,7 @@ QList<FileInfo> Protocol::messageToFileShare( const Message& m, const QHostAddre
       fi.setTransferType( FileInfo::Download );
       fi.setHostAddress( server_address );
       fi.setHostPort( static_cast<quint16>(server_port) );
-      fi.setNameAndSuffix( sl_tmp.takeFirst() );
+      fi.setNameAndSuffix( Bee::sanitizeRemoteFileName( sl_tmp.takeFirst() ) );
       if( Settings::instance().isFileExtensionAllowedInFileTransfer( fi.suffix() ) )
       {
         sl_tmp.takeFirst(); // suffix obsolete since 5.8.3
@@ -1744,7 +1745,7 @@ QList<FileInfo> Protocol::messageToFileShare( const Message& m, const QHostAddre
         else
           fi.setFileHash( fileInfoHashTmp( fi.id(), fi.name(), fi.size() ) );
         if( !sl_tmp.isEmpty() )
-          fi.setShareFolder( Bee::convertToNativeFolderSeparator( sl_tmp.takeFirst() ) );
+          fi.setShareFolder( Bee::sanitizeRemoteRelativePath( sl_tmp.takeFirst() ) );
         file_info_list.append( fi );
       }
     }
@@ -2323,8 +2324,44 @@ QString Protocol::formatHtmlText( const QString& text )
   text_formatted.replace( QRegularExpression("(^|\\s|>)\\*(\\S+)\\*(<|\\s|$)"), "\\1<b>\\2</b>\\3" );
   text_formatted.replace( QRegularExpression("(^|\\s|>)\\/(\\S+)\\/(<|\\s|$)"), "\\1<i>\\2</i>\\3" );
 #endif
-  text_formatted.replace( QLatin1String( "[quote]" ), QString( "<br><span class='bee-quote'>&nbsp;&nbsp;<i>" ) );
-  text_formatted.replace( QLatin1String( "[/quote]" ), "</i>&nbsp;&nbsp;</span> " );
+  // Quotes are balanced: an unclosed [quote] would leave the italic style on for the following messages
+  // when the whole chat is redrawn, and a [/quote] without its [quote] would close tags it did not open
+  const QLatin1String quote_open_tag( "[quote]" );
+  const QLatin1String quote_close_tag( "[/quote]" );
+  const QLatin1String quote_open_html( "<br><span class='bee-quote'>&nbsp;&nbsp;<i>" );
+  const QLatin1String quote_close_html( "</i>&nbsp;&nbsp;</span> " );
+  int quotes_opened = 0;
+  int quote_pos = 0;
+  forever
+  {
+    int open_pos = text_formatted.indexOf( quote_open_tag, quote_pos );
+    int close_pos = text_formatted.indexOf( quote_close_tag, quote_pos );
+    if( open_pos < 0 && close_pos < 0 )
+      break;
+
+    if( open_pos >= 0 && (close_pos < 0 || open_pos < close_pos) )
+    {
+      text_formatted.replace( open_pos, quote_open_tag.size(), quote_open_html );
+      quote_pos = open_pos + quote_open_html.size();
+      quotes_opened++;
+    }
+    else if( quotes_opened > 0 )
+    {
+      text_formatted.replace( close_pos, quote_close_tag.size(), quote_close_html );
+      quote_pos = close_pos + quote_close_html.size();
+      quotes_opened--;
+    }
+    else
+    {
+      text_formatted.remove( close_pos, quote_close_tag.size() );
+      quote_pos = close_pos;
+    }
+  }
+  while( quotes_opened > 0 )
+  {
+    text_formatted.append( quote_close_html );
+    quotes_opened--;
+  }
 
   if( Settings::instance().chatUseClickableLinks() )
     text_formatted = linkifyText( text_formatted );

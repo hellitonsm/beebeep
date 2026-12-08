@@ -168,7 +168,7 @@ void Core::parseFileMessage( const User& u, const Message& m )
   if( m.hasFlag( Message::Refused ) )
   {
     dispatchSystemMessage( chat_to_show_message.id(), u.id(), tr( "%1 %2 has refused to download the file: %3" )
-                           .arg( IconManager::instance().toHtml( "red-ball.png", "*F*" ), Bee::userNameToShow( u, true ), fi.name() ),
+                           .arg( IconManager::instance().toHtml( "red-ball.png", "*F*" ), Bee::userNameToShow( u, true ), fi.name().toHtmlEscaped() ),
                            chat_to_show_message.isValid() ? DispatchToChat : DispatchToAllChatsWithUser, ChatMessage::FileTransfer, false );
     return;
   }
@@ -196,9 +196,9 @@ void Core::parseFileMessage( const User& u, const Message& m )
 
   QString sys_msg;
   if( m.hasFlag( Message::VoiceMessage ) )
-    sys_msg = tr( "%1 %2 is sending to you the voice message: %3" ).arg( IconManager::instance().toHtml( "download.png", "*F*" ), Bee::userNameToShow( u, true ), fi.name() );
+    sys_msg = tr( "%1 %2 is sending to you the voice message: %3" ).arg( IconManager::instance().toHtml( "download.png", "*F*" ), Bee::userNameToShow( u, true ), fi.name().toHtmlEscaped() );
   else
-    sys_msg = tr( "%1 %2 is sending to you the file: %3" ).arg( IconManager::instance().toHtml( "download.png", "*F*" ), Bee::userNameToShow( u, true ), fi.name() );
+    sys_msg = tr( "%1 %2 is sending to you the file: %3" ).arg( IconManager::instance().toHtml( "download.png", "*F*" ), Bee::userNameToShow( u, true ), fi.name().toHtmlEscaped() );
   dispatchSystemMessage( chat_to_show_message.id(), u.id(), sys_msg, chat_to_show_message.isValid() ? DispatchToChat : DispatchToAllChatsWithUser, ChatMessage::FileTransfer, false );
 
   if( !Settings::instance().isFileExtensionAllowedInFileTransfer( fi.suffix() ) )
@@ -479,7 +479,7 @@ void Core::parseFolderMessage( const User& u, const Message& m )
   {
     chat_to_show_message = ChatManager::instance().findChatByPrivateId( m.data(), false, u.id() );
     dispatchSystemMessage( chat_to_show_message.id(), u.id(), tr( "%1 %2 has refused to download folder %3." )
-                             .arg( IconManager::instance().toHtml( "red-ball.png", "*F*" ), Bee::userNameToShow( u, true ), m.text() ),
+                             .arg( IconManager::instance().toHtml( "red-ball.png", "*F*" ), Bee::userNameToShow( u, true ), m.text().toHtmlEscaped() ),
                              chat_to_show_message.isValid() ? DispatchToChat : DispatchToDefaultAndPrivateChat, ChatMessage::FileTransfer, false );
     return;
   }
@@ -498,7 +498,7 @@ void Core::parseFolderMessage( const User& u, const Message& m )
 
     QString chat_private_id = file_info_list.first().chatPrivateId();
     chat_to_show_message = ChatManager::instance().findChatByPrivateId( chat_private_id, false, u.id() );
-    QString sys_msg = tr( "%1 %2 is sending to you the folder: %3." ).arg( IconManager::instance().toHtml( "download.png", "*F*" ), Bee::userNameToShow( u, true ), folder_name );
+    QString sys_msg = tr( "%1 %2 is sending to you the folder: %3." ).arg( IconManager::instance().toHtml( "download.png", "*F*" ), Bee::userNameToShow( u, true ), folder_name.toHtmlEscaped() );
     dispatchSystemMessage( chat_to_show_message.id(), u.id(), sys_msg, chat_to_show_message.isValid() ? DispatchToChat : DispatchToAllChatsWithUser, ChatMessage::FileTransfer, false );
 
     QList<FileInfo> file_info_list_allowed;

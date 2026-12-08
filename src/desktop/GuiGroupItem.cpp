@@ -55,7 +55,7 @@ void GuiGroupItem::init( VNumber item_id, bool is_group )
     setObjectType( ObjectUser );
 }
 
-bool GuiGroupItem::operator<( const GuiGroupItem& item ) const
+bool GuiGroupItem::operator<( const QTreeWidgetItem& item ) const
 {
   return text( 0 ).toLower() < item.text( 0 ).toLower();
 }

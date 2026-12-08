@@ -21,6 +21,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 
+#include "BeeUtils.h"
 #include "FileShare.h"
 #include "FileTransfer.h"
 #include "Random.h"
@@ -267,25 +268,29 @@ void FileTransfer::checkUploadRequest( const FileInfo& file_info_to_check )
     if( !file_info.isValid() )
     {
       QString file_path;
-      if( file_info_to_check.shareFolder().isEmpty() )
+      QString safe_file_name = Bee::sanitizeRemoteFileName( file_info_to_check.name() );
+      QString safe_share_folder = Bee::sanitizeRemoteRelativePath( file_info_to_check.shareFolder() );
+      if( safe_share_folder.isEmpty() )
         file_path = QString( "%1/%2" ).arg( Settings::instance().shareBoxPath() )
-                                      .arg( file_info_to_check.name() );
+                                      .arg( safe_file_name );
       else
         file_path = QString( "%1/%2/%3" ).arg( Settings::instance().shareBoxPath() )
-                                         .arg( file_info_to_check.shareFolder() )
-                                         .arg( file_info_to_check.name() );
+                                         .arg( safe_share_folder )
+                                         .arg( safe_file_name );
 
       QFileInfo share_box_file_info( file_path );
       if( !share_box_file_info.exists() )
       {
         qWarning() << "BeeBOX file upload request refused (not exists):" << file_path;
         upload_peer->cancelTransfer();
+        return;
       }
 
       if( !share_box_file_info.isReadable() )
       {
         qWarning() << "BeeBOX file upload request refused (not readable):" << file_path;
         upload_peer->cancelTransfer();
+        return;
       }
 
       file_info = Protocol::instance().fileInfo( share_box_file_info, "", true, "", FileInfo::File );

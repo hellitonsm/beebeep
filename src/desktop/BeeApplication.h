@@ -26,6 +26,7 @@
 
 #include "Config.h"
 class TickManager;
+class NetworkMonitor;
 
 #ifdef Q_OS_LINUX
 struct xcb_connection_t;
@@ -78,9 +79,7 @@ signals:
   void shutdownRequest();
   void sleepRequest();
   void wakeUpRequest();
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-  void networkConfigurationChanged( const QNetworkConfiguration& );
-#endif
+  void networkConfigurationChanged();
 
 public slots:
   void checkIdle();
@@ -109,11 +108,6 @@ protected slots:
   void slotConnectionEstablished();
   void onFileChanged( const QString& );
   void onApplicationStateChanged( Qt::ApplicationState );
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-  void onNetworkConfigurationAdded( const QNetworkConfiguration& );
-  void onNetworkConfigurationChanged( const QNetworkConfiguration& );
-  void onNetworkConfigurationRemoved( const QNetworkConfiguration& );
-#endif
   void onNetworkManagerOnlineStateChanged( bool );
 
 private:
@@ -149,9 +143,7 @@ private:
   bool m_checkSettingsFilePath;
 
   QObject* mp_sleepWatcher;
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-  QNetworkConfigurationManager* mp_networkConfigurationManager;
-#endif
+  NetworkMonitor* mp_networkMonitor;
 
 };
 

@@ -487,31 +487,17 @@ void Core::checkFirewall()
   FirewallManager::instance().allowApplication( Settings::instance().programName(), QDir::toNativeSeparators( qApp->applicationFilePath() ) );
 }
 
-#if QT_VERSION<QT_VERSION_CHECK(6,0,0)
-void Core::updateNetworkConfiguration( const QNetworkConfiguration& net_conf )
+void Core::updateNetworkConfiguration()
 {
-#ifdef BEEBEEP_DEBUG
-  qDebug() << "Core is checking network configuration:" << qPrintable( net_conf.name() ) << "-" << qPrintable( net_conf.identifier() )
-           << "- bearer:" << qPrintable( net_conf.bearerTypeName() ) << net_conf.bearerType()
-           << net_conf.bearerTypeFamily()
-           << "- purpose:" << net_conf.purpose()
-           << "- type:" << net_conf.type()
-           << "- state:" << net_conf.state();
-#endif
-
-  if( net_conf.state() == QNetworkConfiguration::Active && (net_conf.bearerType() == QNetworkConfiguration::BearerEthernet || net_conf.bearerType() == QNetworkConfiguration::BearerWLAN) )
+  if( isConnected() )
   {
-    if( isConnected() )
-    {
-      qDebug() << "Network configuration:" << qPrintable( net_conf.name() ) << "-" << qPrintable( net_conf.identifier() ) << "is active ethernet or wlan and new broadcast will be requested";
-      mp_broadcaster->sendBroadcast();
-    }
-    else
-    {
-      qDebug() << "Network configuration:" << qPrintable( net_conf.name() ) << "-" << qPrintable( net_conf.identifier() ) << "is active ethernet or wlan and new connection will be requested";
-      if( NetworkManager::instance().searchLocalHostAddress() )
-        emit networkInterfaceIsUp();
-    }
+    qDebug() << "Network configuration changed and new broadcast will be requested";
+    mp_broadcaster->sendBroadcast();
+  }
+  else
+  {
+    qDebug() << "Network configuration changed and new connection will be requested";
+    if( NetworkManager::instance().searchLocalHostAddress() )
+      emit networkInterfaceIsUp();
   }
 }
-#endif
