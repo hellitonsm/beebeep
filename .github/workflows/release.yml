@@ -16,15 +16,26 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
+      actions: read
       contents: write
 
     steps:
       - uses: actions/checkout@v5
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v7
-        with:
-          merge-multiple: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tmp_dir="${RUNNER_TEMP}/release-artifacts"
+          rm -rf "$tmp_dir"
+          mkdir -p "$tmp_dir"
+          gh run download "$GITHUB_RUN_ID" --dir "$tmp_dir"
+          for artifact_dir in "$tmp_dir"/*; do
+            [ -d "$artifact_dir" ] || continue
+            cp -R "$artifact_dir"/. .
+          done
+          rm -rf "$tmp_dir"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
