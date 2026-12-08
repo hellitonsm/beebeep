@@ -108,7 +108,7 @@ jobs:
           $releaseDir = "beebeep-$env:BEEBEEP_VERSION"
           New-Item -ItemType Directory -Path $releaseDir -Force
           # Copy exe, Qt DLLs, and plugin subdirectories (platforms, printsupport, imageformats, etc.) from windeployqt output
-          Get-ChildItem -Path "test" -Exclude "*.obj", "*.exp", "*.lib", "*.pdb", "*.ilk", "*.rsp", "*.o" | ForEach-Object {
+          Get-ChildItem -Path "test" -Exclude "*.obj", "*.exp", "*.lib", "*.pdb", "*.ilk", "*.rsp", "*.o", "vc_redist.x64.exe" | ForEach-Object {
               if ($_.PSIsContainer) {
                   Copy-Item $_.FullName "$releaseDir\$($_.Name)" -Recurse -Force
               } else {
