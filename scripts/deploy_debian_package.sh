@@ -6,7 +6,7 @@ set -e
 PACKAGE_NAME="beebeep"
 
 # The upstream software version (matches CHANGELOG.txt)
-VERSION="5.9.1"
+VERSION="5.9.9-HSMBUILD0.2-dev"
 
 # The package revision number (pure numeric as per your instruction)
 PKG_REVISION="1"
