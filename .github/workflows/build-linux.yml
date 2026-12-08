@@ -58,7 +58,7 @@ jobs:
           tar czf "${RELEASE_DIR}.tar.gz" "${RELEASE_DIR}"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: beebeep-linux-x86_64-qt5
           path: |
@@ -86,7 +86,7 @@ jobs:
           bash scripts/deploy_debian_package.sh
 
       - name: Upload .deb
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: beebeep-debian-package
           path: build/**/*.deb
