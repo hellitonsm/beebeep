@@ -24,6 +24,8 @@
 
 #include "Config.h"
 
+#include <QTimer>
+
 
 class NetworkMonitor : public QObject
 {
@@ -47,7 +49,7 @@ private:
   bool m_wasOnline;
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-  QNetworkConfigurationManager* mp_netConfManager;
+  QTimer* mp_netConfTimer;
 #endif
 };
 

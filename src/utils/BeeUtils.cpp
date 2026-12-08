@@ -30,6 +30,9 @@
 #include "Protocol.h"
 #include "User.h"
 #include "Settings.h"
+
+#include <QLocale>
+
 #ifndef Q_OS_WIN
   #include <utime.h>
   #include <errno.h>
@@ -984,7 +987,8 @@ bool Bee::areStringListEqual( const QStringList& sl1, const QStringList& sl2, Qt
 
 QString Bee::dateTimeToString( const QDateTime& dt )
 {
-  return dt.date() == QDate::currentDate() ? dt.time().toString( Qt::SystemLocaleShortDate ) : dt.toString( Qt::SystemLocaleShortDate );
+  const QLocale system_locale = QLocale::system();
+  return dt.date() == QDate::currentDate() ? system_locale.toString( dt.time(), QLocale::ShortFormat ) : system_locale.toString( dt, QLocale::ShortFormat );
 }
 
 void Bee::setBackgroundColor( QWidget* w, const QColor& c )

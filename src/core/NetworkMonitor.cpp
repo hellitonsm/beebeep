@@ -24,7 +24,7 @@
 NetworkMonitor::NetworkMonitor( QObject* parent )
   : QObject( parent ), m_wasOnline( false )
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-  , mp_netConfManager( Q_NULLPTR )
+  , mp_netConfTimer( Q_NULLPTR )
 #endif
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 1, 0)
@@ -42,22 +42,20 @@ NetworkMonitor::NetworkMonitor( QObject* parent )
   else
     qWarning() << "Failed to load QNetworkInformation default backend.";
 #elif QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-  mp_netConfManager = new QNetworkConfigurationManager;
-  connect( mp_netConfManager, &QNetworkConfigurationManager::configurationChanged,
-           this, &NetworkMonitor::checkNetworkStatus );
-  connect( mp_netConfManager, &QNetworkConfigurationManager::configurationAdded,
-           this, &NetworkMonitor::checkNetworkStatus );
-  connect( mp_netConfManager, &QNetworkConfigurationManager::configurationRemoved,
-           this, &NetworkMonitor::checkNetworkStatus );
-  connect( mp_netConfManager, &QNetworkConfigurationManager::onlineStateChanged,
-           this, &NetworkMonitor::checkNetworkStatus );
+  // QNetworkConfigurationManager is deprecated in Qt 5.15. QNetworkInterface
+  // has no change notifications, so periodically rescan it without discarding
+  // virtual, TAP, TUN or VPN adapters.
+  mp_netConfTimer = new QTimer( this );
+  mp_netConfTimer->setInterval( 2000 );
+  connect( mp_netConfTimer, &QTimer::timeout, this, &NetworkMonitor::checkNetworkStatus );
+  mp_netConfTimer->start();
 #endif
 }
 
 NetworkMonitor::~NetworkMonitor()
 {
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-  delete mp_netConfManager;
+  delete mp_netConfTimer;
 #endif
 }
 

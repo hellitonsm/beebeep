@@ -40,6 +40,8 @@
 #endif
 #include "UserManager.h"
 
+#include <QLocale>
+
 
 GuiChat::GuiChat( QWidget *parent )
  : QWidget( parent )
@@ -485,7 +487,7 @@ void GuiChat::setLastMessageTimestamp( const QDateTime& dt )
     if( dt.date() == QDate::currentDate() )
       last_msg_timestamp = last_msg_timestamp.arg( dt.toString( "hh:mm" ) );
     else
-      last_msg_timestamp = last_msg_timestamp.arg( dt.toString( Qt::SystemLocaleLongDate ) );
+      last_msg_timestamp = last_msg_timestamp.arg( QLocale::system().toString( dt, QLocale::LongFormat ) );
     mp_teChat->setToolTip( last_msg_timestamp );
   }
   else
