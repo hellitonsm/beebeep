@@ -162,5 +162,5 @@ jobs:
         with:
           name: beebeep-windows-x64
           path: |
-            scripts\*.exe
+            scripts\beebeep-setup-*.exe
             test\beebeep.exe

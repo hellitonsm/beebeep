@@ -46,5 +46,5 @@ jobs:
           files: |
             **/*.tar.gz
             **/*.deb
-            scripts/*.exe
+            scripts/beebeep-setup-*.exe
           fail_on_unmatched_files: false
