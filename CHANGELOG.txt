@@ -17,6 +17,7 @@ BeeBEEP 5.9.9-HSMBUILD0.2-dev
 - Fixed file-transfer optional fields, temporary hash paths, refused BeeBOX uploads, network-path confirmation and subnet matching.
 - Fixed log hangs/duplicates, saved-chat list updates, contact-card screens, connection reset, sorting and file-transfer ordering.
 - Windows installer version and firewall cleanup updated.
+- Windows installer bundles and silently installs required Visual C++ Runtime libraries (x64).
 
 BeeBEEP 5.9.1
 - Ported to Qt 5.15 (working for Qt 6).

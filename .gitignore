@@ -37,3 +37,4 @@ CMakeLists.txt.user*
 
 # Script outputs
 scripts/*.tar.gz
+scripts/vc_redist.x64.exe

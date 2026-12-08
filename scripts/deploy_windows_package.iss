@@ -40,8 +40,10 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\beebeep-5.9.1\beebeep.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\beebeep-5.9.1\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\beebeep-5.9.9-HSMBUILD0.2-dev\beebeep.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\beebeep-5.9.9-HSMBUILD0.2-dev\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Bundle Microsoft's Visual C++ Runtime Redistributable (x64).
+Source: "vc_redist.x64.exe"; DestDir: "{tmp}"
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
@@ -49,6 +51,9 @@ Name: "{commonprograms}\BeeBEEP"; Filename: "{app}\beebeep.exe"
 Name: "{commondesktop}\BeeBEEP"; Filename: "{app}\beebeep.exe"; Tasks: desktopicon
 
 [Run]
+; Install required Microsoft Visual C++ runtime libraries before starting BeeBEEP.
+Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing Microsoft Visual C++ Runtime..."; Flags: runhidden waituntilterminated
+
 ; Remove every rule naming this program first: older versions, a previous run,
 ; or a cancelled prompt. netsh adds duplicates instead of replacing rules.
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=all program=""{app}\beebeep.exe"""; Flags: runhidden
