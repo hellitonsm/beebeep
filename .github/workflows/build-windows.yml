@@ -35,9 +35,57 @@ jobs:
           Add-Content $env:GITHUB_PATH "C:\Qt\Tools\mingw81_64\bin"
 
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
+        shell: powershell
+        run: |
+          $vsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if( -not (Test-Path $vsWhere) ) { throw "vswhere.exe not found at $vsWhere" }
+
+          $vsPath = & $vsWhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if( [string]::IsNullOrWhiteSpace( $vsPath ) ) { throw "Visual Studio C++ tools were not found." }
+
+          $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvars64.bat'
+          if( -not (Test-Path $vcvars) ) { throw "vcvars64.bat not found at $vcvars" }
+
+          $command = '"' + $vcvars + '" && set'
+          $envDump = & cmd.exe /d /s /c $command
+          $requiredNames = @(
+            'PATH',
+            'INCLUDE',
+            'LIB',
+            'LIBPATH',
+            'VCINSTALLDIR',
+            'VSINSTALLDIR',
+            'VCToolsInstallDir',
+            'VCToolsVersion',
+            'WindowsSdkDir',
+            'WindowsSdkBinPath',
+            'WindowsSdkVerBinPath',
+            'WindowsSDKVersion',
+            'WindowsSDKLibVersion',
+            'UCRTVersion',
+            'UniversalCRTSdkDir',
+            'VSCMD_ARG_HOST_ARCH',
+            'VSCMD_ARG_TGT_ARCH'
+          )
+          $setNames = @()
+
+          foreach( $line in $envDump )
+          {
+            if( $line -notmatch '^([A-Za-z_][A-Za-z0-9_()]*)=(.*)$' ) { continue }
+            $name = $Matches[1]
+            $value = $Matches[2]
+            if( $name -ieq 'PATH' ) { $name = 'PATH' }
+            if( $requiredNames -icontains $name )
+            {
+              Add-Content -Path $env:GITHUB_ENV -Value "$name=$value" -Encoding utf8
+              $setNames += $name
+            }
+          }
+
+          if( $setNames -notcontains 'PATH' -or $setNames -notcontains 'INCLUDE' -or $setNames -notcontains 'LIB' )
+          {
+            throw "vcvars64.bat did not provide PATH, INCLUDE and LIB."
+          }
 
       - name: Build BeeBEEP (release only)
         shell: cmd
